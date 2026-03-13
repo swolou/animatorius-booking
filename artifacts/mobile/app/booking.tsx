@@ -187,7 +187,7 @@ export default function BookingScreen() {
 
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>El. paštas *</Text>
-          <View style={styles.inputContainer}>
+          <View style={[styles.inputContainer, email.length > 0 && !email.trim().includes("@") && styles.inputError]}>
             <Feather name="mail" size={18} color={Colors.light.textSecondary} />
             <TextInput
               style={styles.input}
@@ -199,6 +199,9 @@ export default function BookingScreen() {
               autoCapitalize="none"
             />
           </View>
+          {email.length > 0 && !email.trim().includes("@") && (
+            <Text style={styles.errorText}>Įveskite teisingą el. pašto adresą</Text>
+          )}
         </View>
 
         <Pressable
@@ -316,6 +319,15 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.border,
     paddingHorizontal: 14,
     gap: 10,
+  },
+  inputError: {
+    borderColor: "#FF6B6B",
+  },
+  errorText: {
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+    color: "#FF6B6B",
+    marginTop: 4,
   },
   input: {
     flex: 1,

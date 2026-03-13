@@ -160,7 +160,7 @@ router.post("/bookings", async (req, res) => {
         characterId: Number(characterId),
         clientName,
         clientPhone,
-        clientEmail: clientEmail || null,
+        clientEmail: clientEmail.trim(),
         clientAddress,
       })
       .returning();
