@@ -97,7 +97,7 @@ export default function BookingScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color={Colors.light.text} />
         </Pressable>
-        <Text style={styles.topBarTitle}>Registracija</Text>
+        <Text style={styles.topBarTitle}>🎪 Registracija</Text>
         <View style={styles.backBtn} />
       </View>
 
@@ -138,7 +138,7 @@ export default function BookingScreen() {
           </View>
         </View>
 
-        <Text style={styles.formTitle}>Jūsų kontaktai</Text>
+        <Text style={styles.formTitle}>📋 Jūsų kontaktai</Text>
 
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>Vardas *</Text>
@@ -217,8 +217,7 @@ export default function BookingScreen() {
             <ActivityIndicator color={Colors.light.backgroundWhite} />
           ) : (
             <>
-              <Text style={styles.submitButtonText}>Patvirtinti registraciją</Text>
-              <Feather name="check" size={18} color={Colors.light.backgroundWhite} />
+              <Text style={styles.submitButtonText}>🎉 Patvirtinti registraciją</Text>
             </>
           )}
         </Pressable>
@@ -260,11 +259,18 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     backgroundColor: Colors.light.card,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 20,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Colors.light.border,
     marginBottom: 28,
+    borderLeftWidth: 4,
+    borderLeftColor: Colors.light.funPurple,
+    shadowColor: Colors.light.funPurple,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
   summaryRow: {
     flexDirection: "row",
@@ -314,8 +320,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.light.card,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 16,
+    borderWidth: 1.5,
     borderColor: Colors.light.border,
     paddingHorizontal: 14,
     gap: 10,
@@ -338,24 +344,30 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     backgroundColor: Colors.light.tint,
-    borderRadius: 14,
-    paddingVertical: 16,
+    borderRadius: 20,
+    paddingVertical: 18,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    marginTop: 12,
+    marginTop: 16,
+    shadowColor: Colors.light.tint,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
   },
   submitButtonDisabled: {
     backgroundColor: Colors.light.disabled,
+    shadowOpacity: 0,
   },
   submitButtonPressed: {
     opacity: 0.9,
-    transform: [{ scale: 0.98 }],
+    transform: [{ scale: 0.95 }],
   },
   submitButtonText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 17,
+    fontFamily: "Inter_700Bold",
     color: Colors.light.backgroundWhite,
   },
 });

@@ -10,6 +10,13 @@ const disabledGray = "#D1D5DB";
 const successGreen = "#10B981";
 const white = "#FFFFFF";
 
+const funPurple = "#8B5CF6";
+const funYellow = "#FBBF24";
+const funGreen = "#34D399";
+const funBlue = "#60A5FA";
+const funPink = "#F472B6";
+const funOrange = "#FB923C";
+
 export default {
   light: {
     text: darkText,
@@ -27,5 +34,11 @@ export default {
     tabIconSelected: coral,
     card: white,
     shadow: "rgba(0,0,0,0.08)",
+    funPurple,
+    funYellow,
+    funGreen,
+    funBlue,
+    funPink,
+    funOrange,
   },
 };

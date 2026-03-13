@@ -175,12 +175,15 @@ export default function HomeScreen() {
           onLongPress={() => router.push("/admin")}
           delayLongPress={800}
         >
-          <Text style={styles.headerTitle}>Registracija</Text>
-          <Text style={styles.headerSubtitle}>Pasirinkite personažą, dieną ir laiką</Text>
+          <View style={styles.headerRow}>
+            <Text style={styles.headerTitle}>🎉 Registracija</Text>
+            <Text style={styles.headerStars}>✨</Text>
+          </View>
+          <Text style={styles.headerSubtitle}>Pasirinkite personažą, dieną ir laiką 🎈</Text>
         </Pressable>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Personažai</Text>
+          <Text style={styles.sectionTitle}>🎭 Personažai</Text>
           {charsLoading ? (
             <ActivityIndicator color={Colors.light.tint} style={styles.loader} />
           ) : (
@@ -261,7 +264,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Kalendorius</Text>
+          <Text style={styles.sectionTitle}>📅 Kalendorius</Text>
           <View style={styles.calendarCard}>
             <View style={styles.calendarHeader}>
               <Pressable onPress={prevMonth} style={styles.calendarNavBtn}>
@@ -333,7 +336,7 @@ export default function HomeScreen() {
         {selectedDate && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
-              Laikas — {formatDisplayDate(selectedDate)}
+              ⏰ Laikas — {formatDisplayDate(selectedDate)}
             </Text>
             {slotsLoading ? (
               <ActivityIndicator color={Colors.light.tint} style={styles.loader} />
@@ -384,8 +387,7 @@ export default function HomeScreen() {
             ]}
             onPress={handleBooking}
           >
-            <Text style={styles.bookButtonText}>Registruotis</Text>
-            <Feather name="arrow-right" size={18} color={Colors.light.backgroundWhite} />
+            <Text style={styles.bookButtonText}>🎪 Registruotis</Text>
           </Pressable>
         </View>
       )}
@@ -443,27 +445,43 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   header: {
-    marginBottom: 24,
+    marginBottom: 28,
+    backgroundColor: Colors.light.tint,
+    marginHorizontal: -20,
+    marginTop: -20,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   headerTitle: {
-    fontSize: 32,
+    fontSize: 34,
     fontFamily: "Inter_700Bold",
-    color: Colors.light.text,
+    color: Colors.light.backgroundWhite,
+  },
+  headerStars: {
+    fontSize: 28,
   },
   headerSubtitle: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",
-    color: Colors.light.textSecondary,
-    marginTop: 4,
+    color: "rgba(255,255,255,0.85)",
+    marginTop: 6,
   },
   section: {
     marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
     color: Colors.light.text,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   loader: {
     marginVertical: 20,
@@ -474,22 +492,32 @@ const styles = StyleSheet.create({
   },
   characterCard: {
     alignItems: "center",
-    width: 80,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-    borderRadius: 16,
+    width: 100,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    borderRadius: 20,
     backgroundColor: Colors.light.card,
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: "transparent",
+    shadowColor: Colors.light.funPurple,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 3,
   },
   characterCardSelected: {
     borderColor: Colors.light.tint,
     backgroundColor: "#FFF0F0",
+    shadowColor: Colors.light.tint,
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 6,
+    transform: [{ scale: 1.05 }],
   },
   characterAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: "#FFE8E8",
     alignItems: "center",
     justifyContent: "center",
@@ -499,9 +527,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.tint,
   },
   characterImage: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
   },
   characterName: {
     fontSize: 12,
@@ -551,10 +579,15 @@ const styles = StyleSheet.create({
   },
   calendarCard: {
     backgroundColor: Colors.light.card,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Colors.light.border,
+    shadowColor: Colors.light.funBlue,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
   calendarHeader: {
     flexDirection: "row",
@@ -599,8 +632,9 @@ const styles = StyleSheet.create({
   },
   calendarCellToday: {},
   calendarCellSelected: {
-    backgroundColor: Colors.light.tint,
+    backgroundColor: Colors.light.funPurple,
     borderRadius: 20,
+    transform: [{ scale: 1.15 }],
   },
   calendarCellPast: {
     opacity: 0.3,
@@ -614,7 +648,7 @@ const styles = StyleSheet.create({
     color: Colors.light.text,
   },
   calendarDayToday: {
-    color: Colors.light.tint,
+    color: Colors.light.funPurple,
     fontFamily: "Inter_700Bold",
   },
   calendarDaySelected: {
@@ -646,22 +680,31 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   timeSlot: {
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 16,
     backgroundColor: Colors.light.card,
-    borderWidth: 1.5,
-    borderColor: Colors.light.border,
+    borderWidth: 2,
+    borderColor: Colors.light.funBlue + "40",
     minWidth: 90,
     alignItems: "center",
+    shadowColor: Colors.light.funBlue,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
   },
   timeSlotBooked: {
     backgroundColor: "#F3F4F6",
     borderColor: "#E5E7EB",
+    shadowOpacity: 0,
   },
   timeSlotSelected: {
-    backgroundColor: Colors.light.tint,
-    borderColor: Colors.light.tint,
+    backgroundColor: Colors.light.accent,
+    borderColor: Colors.light.accent,
+    transform: [{ scale: 1.05 }],
+    shadowColor: Colors.light.accent,
+    shadowOpacity: 0.2,
   },
   timeSlotText: {
     fontSize: 15,
@@ -706,20 +749,25 @@ const styles = StyleSheet.create({
   },
   bookButton: {
     backgroundColor: Colors.light.tint,
-    borderRadius: 14,
-    paddingVertical: 16,
+    borderRadius: 20,
+    paddingVertical: 18,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    shadowColor: Colors.light.tint,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
   },
   bookButtonPressed: {
     opacity: 0.9,
-    transform: [{ scale: 0.98 }],
+    transform: [{ scale: 0.95 }],
   },
   bookButtonText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
     color: Colors.light.backgroundWhite,
   },
   modalOverlay: {
