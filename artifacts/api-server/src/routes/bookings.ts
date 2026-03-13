@@ -146,6 +146,10 @@ router.post("/bookings", async (req, res) => {
       createdAt: booking.createdAt.toISOString(),
     });
   } catch (error) {
+    if (error instanceof Error && "code" in error && (error as Record<string, unknown>).code === "23505") {
+      res.status(409).json({ message: "Šis laikas jau užimtas" });
+      return;
+    }
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -215,14 +219,26 @@ router.get("/booked-dates", async (req, res) => {
       )
       .groupBy(bookingsTable.date);
 
-    const totalSlotsPerDay = 10;
+    const slotsPerDow = new Map<number, number>();
+    const allRules = await db
+      .select()
+      .from(availabilityRulesTable)
+      .where(eq(availabilityRulesTable.isAvailable, true));
+    for (const rule of allRules) {
+      slotsPerDow.set(rule.dayOfWeek, (slotsPerDow.get(rule.dayOfWeek) || 0) + 1);
+    }
 
     res.json(
-      results.map((r) => ({
-        date: r.date,
-        totalSlots: totalSlotsPerDay,
-        bookedSlots: r.bookedSlots,
-      }))
+      results.map((r) => {
+        const d = new Date(r.date);
+        const dow = d.getUTCDay();
+        const drizzleDow = dow === 0 ? 7 : dow;
+        return {
+          date: r.date,
+          totalSlots: slotsPerDow.get(drizzleDow) || 0,
+          bookedSlots: r.bookedSlots,
+        };
+      })
     );
   } catch (error) {
     res.status(500).json({ message: "Internal server error" });

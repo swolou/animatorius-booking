@@ -15,6 +15,10 @@ function formatCharacter(c: typeof charactersTable.$inferSelect) {
   };
 }
 
+function isValidationError(error: unknown): boolean {
+  return error instanceof Error && error.constructor.name === "ZodError";
+}
+
 router.get("/characters", async (_req, res) => {
   try {
     const characters = await db.select().from(charactersTable).orderBy(charactersTable.name);
@@ -26,11 +30,15 @@ router.get("/characters", async (_req, res) => {
 
 router.get("/characters/:id", async (req, res) => {
   try {
-    const { id } = GetCharacterParams.parse(req.params);
+    const parsed = GetCharacterParams.safeParse(req.params);
+    if (!parsed.success) {
+      res.status(400).json({ message: "Invalid character ID" });
+      return;
+    }
     const [character] = await db
       .select()
       .from(charactersTable)
-      .where(eq(charactersTable.id, id));
+      .where(eq(charactersTable.id, parsed.data.id));
 
     if (!character) {
       res.status(404).json({ message: "Character not found" });
@@ -45,13 +53,17 @@ router.get("/characters/:id", async (req, res) => {
 
 router.post("/characters", async (req, res) => {
   try {
-    const body = CreateCharacterBody.parse(req.body);
+    const parsed = CreateCharacterBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ message: "Invalid request body" });
+      return;
+    }
     const [character] = await db
       .insert(charactersTable)
       .values({
-        name: body.name,
-        description: body.description,
-        photoUrls: body.photoUrls || [],
+        name: parsed.data.name,
+        description: parsed.data.description,
+        photoUrls: parsed.data.photoUrls || [],
       })
       .returning();
 
@@ -63,8 +75,19 @@ router.post("/characters", async (req, res) => {
 
 router.put("/characters/:id", async (req, res) => {
   try {
-    const { id } = GetCharacterParams.parse(req.params);
-    const body = UpdateCharacterBody.parse(req.body);
+    const paramsParsed = GetCharacterParams.safeParse(req.params);
+    if (!paramsParsed.success) {
+      res.status(400).json({ message: "Invalid character ID" });
+      return;
+    }
+    const bodyParsed = UpdateCharacterBody.safeParse(req.body);
+    if (!bodyParsed.success) {
+      res.status(400).json({ message: "Invalid request body" });
+      return;
+    }
+
+    const id = paramsParsed.data.id;
+    const body = bodyParsed.data;
 
     const [existing] = await db
       .select()
@@ -95,19 +118,23 @@ router.put("/characters/:id", async (req, res) => {
 
 router.delete("/characters/:id", async (req, res) => {
   try {
-    const { id } = GetCharacterParams.parse(req.params);
+    const parsed = GetCharacterParams.safeParse(req.params);
+    if (!parsed.success) {
+      res.status(400).json({ message: "Invalid character ID" });
+      return;
+    }
 
     const [existing] = await db
       .select()
       .from(charactersTable)
-      .where(eq(charactersTable.id, id));
+      .where(eq(charactersTable.id, parsed.data.id));
 
     if (!existing) {
       res.status(404).json({ message: "Character not found" });
       return;
     }
 
-    await db.delete(charactersTable).where(eq(charactersTable.id, id));
+    await db.delete(charactersTable).where(eq(charactersTable.id, parsed.data.id));
     res.status(204).send();
   } catch (error) {
     if (error instanceof Error && "code" in error && (error as Record<string, unknown>).code === "23503") {
