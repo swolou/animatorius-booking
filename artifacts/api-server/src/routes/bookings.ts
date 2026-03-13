@@ -1,16 +1,30 @@
 import { Router, type IRouter } from "express";
 import { eq, and, sql } from "drizzle-orm";
-import { db, bookingsTable, charactersTable } from "@workspace/db";
+import { db, bookingsTable, charactersTable, availabilityRulesTable } from "@workspace/db";
 import {
   CreateBookingBody,
   GetAvailableSlotsQueryParams,
   GetBookedDatesQueryParams,
 } from "@workspace/api-zod";
 
-const AVAILABLE_TIMES = [
-  "09:00", "10:00", "11:00", "12:00", "13:00",
-  "14:00", "15:00", "16:00", "17:00", "18:00",
-];
+async function getAvailableTimesForDate(dateStr: string): Promise<string[]> {
+  const date = new Date(dateStr);
+  const dayOfWeek = date.getUTCDay();
+  const drizzleDow = dayOfWeek === 0 ? 7 : dayOfWeek;
+
+  const rules = await db
+    .select()
+    .from(availabilityRulesTable)
+    .where(
+      and(
+        eq(availabilityRulesTable.dayOfWeek, drizzleDow),
+        eq(availabilityRulesTable.isAvailable, true)
+      )
+    )
+    .orderBy(availabilityRulesTable.time);
+
+  return rules.map((r) => r.time);
+}
 
 const router: IRouter = Router();
 
@@ -22,6 +36,8 @@ router.get("/available-slots", async (req, res) => {
       res.status(400).json({ message: "date parameter is required" });
       return;
     }
+
+    const availableTimes = await getAvailableTimesForDate(dateParam);
 
     let condition = eq(bookingsTable.date, dateParam);
     if (characterIdParam) {
@@ -35,7 +51,7 @@ router.get("/available-slots", async (req, res) => {
 
     const bookedTimes = new Set(existingBookings.map((b) => b.time));
 
-    const slots = AVAILABLE_TIMES.map((time) => ({
+    const slots = availableTimes.map((time) => ({
       time,
       available: !bookedTimes.has(time),
       bookingId: existingBookings.find((b) => b.time === time)?.id ?? null,
@@ -56,7 +72,8 @@ router.post("/bookings", async (req, res) => {
       return;
     }
 
-    if (!AVAILABLE_TIMES.includes(time)) {
+    const availableTimes = await getAvailableTimesForDate(date);
+    if (!availableTimes.includes(time)) {
       res.status(400).json({ message: "Netinkamas laiko tarpsnis" });
       return;
     }
@@ -174,10 +191,12 @@ router.get("/booked-dates", async (req, res) => {
       )
       .groupBy(bookingsTable.date);
 
+    const totalSlotsPerDay = 10;
+
     res.json(
       results.map((r) => ({
         date: r.date,
-        totalSlots: AVAILABLE_TIMES.length,
+        totalSlots: totalSlotsPerDay,
         bookedSlots: r.bookedSlots,
       }))
     );

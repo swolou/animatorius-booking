@@ -1,4 +1,4 @@
-import { db, charactersTable } from "@workspace/db";
+import { db, charactersTable, availabilityRulesTable } from "@workspace/db";
 
 const characters = [
   {
@@ -33,24 +33,45 @@ const characters = [
   },
 ];
 
+const AVAILABLE_TIMES = [
+  "09:00", "10:00", "11:00", "12:00", "13:00",
+  "14:00", "15:00", "16:00", "17:00", "18:00",
+];
+
 async function seed() {
   console.log("Seeding characters...");
 
-  const existing = await db.select().from(charactersTable);
-  if (existing.length > 0) {
-    console.log(`Found ${existing.length} existing characters, skipping seed.`);
-    console.log("To re-seed, delete all characters first.");
-    process.exit(0);
+  const existingCharacters = await db.select().from(charactersTable);
+  if (existingCharacters.length > 0) {
+    console.log(`Found ${existingCharacters.length} existing characters, skipping character seed.`);
+  } else {
+    for (const character of characters) {
+      const [inserted] = await db.insert(charactersTable).values(character).returning();
+      console.log(`  Created: ${inserted.name} (id=${inserted.id})`);
+    }
+    console.log("Character seeding complete!");
+    console.log("Note: Upload character photos via /api/storage/uploads/request-url,");
+    console.log("then update each character via PUT /api/characters/:id with photoUrls.");
   }
 
-  for (const character of characters) {
-    const [inserted] = await db.insert(charactersTable).values(character).returning();
-    console.log(`  Created: ${inserted.name} (id=${inserted.id})`);
+  console.log("\nSeeding availability rules...");
+  const existingRules = await db.select().from(availabilityRulesTable);
+  if (existingRules.length > 0) {
+    console.log(`Found ${existingRules.length} existing rules, skipping availability seed.`);
+  } else {
+    for (let dayOfWeek = 1; dayOfWeek <= 7; dayOfWeek++) {
+      for (const time of AVAILABLE_TIMES) {
+        await db.insert(availabilityRulesTable).values({
+          dayOfWeek,
+          time,
+          isAvailable: true,
+        });
+      }
+    }
+    console.log("  Created default availability (Mon-Sun, 09:00-18:00)");
   }
 
   console.log("\nSeeding complete!");
-  console.log("Note: Character photos should be uploaded separately via the /api/storage/uploads/request-url endpoint");
-  console.log("and then updated on each character via PUT /api/characters/:id with photoUrls.");
   process.exit(0);
 }
 

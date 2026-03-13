@@ -109,8 +109,8 @@ router.delete("/characters/:id", async (req, res) => {
 
     await db.delete(charactersTable).where(eq(charactersTable.id, id));
     res.status(204).send();
-  } catch (error: any) {
-    if (error?.code === "23503") {
+  } catch (error) {
+    if (error instanceof Error && "code" in error && (error as Record<string, unknown>).code === "23503") {
       res.status(409).json({ message: "Cannot delete character with existing bookings" });
       return;
     }

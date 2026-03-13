@@ -1,2 +1,12 @@
 export * from "./generated/api";
-export * from "./generated/types";
+export type {
+  BookedDate,
+  Booking,
+  Character,
+  ErrorResponse,
+  GetAvailableSlotsParams,
+  GetBookedDatesParams,
+  HealthStatus,
+  ListBookingsParams,
+  TimeSlot,
+} from "./generated/types";

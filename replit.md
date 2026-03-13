@@ -59,12 +59,20 @@ artifacts-monorepo/
 - created_at (timestamp, default now)
 - UNIQUE(date, time) — prevents double booking
 
+### availability_rules
+- id (serial, PK)
+- day_of_week (integer, 1=Mon .. 7=Sun)
+- time (text, not null) — e.g. "10:00"
+- is_available (boolean, default true)
+
 ## API Endpoints
 
 - `GET /api/characters` — list all characters
 - `GET /api/characters/:id` — get character by ID
 - `POST /api/characters` — create character (admin)
-- `GET /api/available-slots?date=YYYY-MM-DD` — get time slots for a date
+- `PUT /api/characters/:id` — update character (admin)
+- `DELETE /api/characters/:id` — delete character (admin, blocked if has bookings)
+- `GET /api/available-slots?date=YYYY-MM-DD[&characterId=N]` — get time slots for a date (uses availability_rules table)
 - `POST /api/bookings` — create a booking (validates conflicts)
 - `GET /api/bookings?date=YYYY-MM-DD` — list bookings
 - `GET /api/booked-dates?year=N&month=N` — booked dates in a month
