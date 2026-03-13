@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BookingStatus } from "./bookingStatus";
 
 export interface Booking {
   id: number;
@@ -16,5 +17,6 @@ export interface Booking {
   clientPhone: string;
   clientEmail?: string | null;
   clientAddress: string;
+  status: BookingStatus;
   createdAt: Date;
 }

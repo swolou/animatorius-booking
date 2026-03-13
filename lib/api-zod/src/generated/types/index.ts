@@ -8,6 +8,7 @@
 
 export * from "./bookedDate";
 export * from "./booking";
+export * from "./bookingStatus";
 export * from "./character";
 export * from "./createBookingBody";
 export * from "./createCharacterBody";
@@ -16,6 +17,7 @@ export * from "./getAvailableSlotsParams";
 export * from "./getBookedDatesParams";
 export * from "./healthStatus";
 export * from "./listBookingsParams";
+export * from "./listBookingsStatus";
 export * from "./requestUploadUrlBody";
 export * from "./requestUploadUrlResponse";
 export * from "./timeSlot";

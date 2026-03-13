@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, desc } from "drizzle-orm";
 import { db, bookingsTable, charactersTable, availabilityRulesTable } from "@workspace/db";
+import nodemailer from "nodemailer";
 
 interface BookingInput {
   date: string;
@@ -153,6 +154,7 @@ router.post("/bookings", async (req, res) => {
       clientPhone: booking.clientPhone,
       clientEmail: booking.clientEmail,
       clientAddress: booking.clientAddress,
+      status: booking.status,
       createdAt: booking.createdAt.toISOString(),
     });
   } catch (error) {
@@ -167,6 +169,7 @@ router.post("/bookings", async (req, res) => {
 router.get("/bookings", async (req, res) => {
   try {
     const date = req.query.date as string | undefined;
+    const status = req.query.status as string | undefined;
 
     let query = db
       .select({
@@ -179,13 +182,21 @@ router.get("/bookings", async (req, res) => {
         clientPhone: bookingsTable.clientPhone,
         clientEmail: bookingsTable.clientEmail,
         clientAddress: bookingsTable.clientAddress,
+        status: bookingsTable.status,
         createdAt: bookingsTable.createdAt,
       })
       .from(bookingsTable)
       .innerJoin(charactersTable, eq(bookingsTable.characterId, charactersTable.id));
 
+    const conditions = [];
     if (date) {
-      query = query.where(eq(bookingsTable.date, date)) as typeof query;
+      conditions.push(eq(bookingsTable.date, date));
+    }
+    if (status && ["pending", "confirmed", "rejected"].includes(status)) {
+      conditions.push(eq(bookingsTable.status, status));
+    }
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as typeof query;
     }
 
     const bookings = await query;
@@ -251,6 +262,160 @@ router.get("/booked-dates", async (req, res) => {
         };
       })
     );
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+const MONTHS_LT = [
+  "Sausis", "Vasaris", "Kovas", "Balandis", "Gegužė", "Birželis",
+  "Liepa", "Rugpjūtis", "Rugsėjis", "Spalis", "Lapkritis", "Gruodis",
+];
+
+function formatDateLt(dateStr: string): string {
+  const [y, m, d] = dateStr.split("-");
+  return `${MONTHS_LT[parseInt(m) - 1]} ${parseInt(d)}, ${y}`;
+}
+
+async function sendBookingEmail(
+  clientEmail: string,
+  status: "confirmed" | "rejected",
+  booking: { date: string; time: string; clientName: string; characterName: string }
+) {
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpPort = process.env.SMTP_PORT;
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const smtpFrom = process.env.SMTP_FROM || smtpUser;
+
+  if (!smtpHost || !smtpUser || !smtpPass) {
+    console.log(`[EMAIL] SMTP not configured, skipping email to ${clientEmail}`);
+    return;
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: Number(smtpPort) || 587,
+    secure: Number(smtpPort) === 465,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+
+  const dateFormatted = formatDateLt(booking.date);
+
+  const subject = status === "confirmed"
+    ? `Registracija patvirtinta — ${dateFormatted}`
+    : `Registracija atmesta — ${dateFormatted}`;
+
+  const html = status === "confirmed"
+    ? `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto">
+        <h2 style="color:#10B981">Jūsų registracija patvirtinta!</h2>
+        <p>Sveiki, ${booking.clientName}!</p>
+        <p>Džiaugiamės pranešdami, kad jūsų registracija patvirtinta.</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px;color:#6B7280">Personažas:</td><td style="padding:8px;font-weight:bold">${booking.characterName}</td></tr>
+          <tr><td style="padding:8px;color:#6B7280">Data:</td><td style="padding:8px;font-weight:bold">${dateFormatted}</td></tr>
+          <tr><td style="padding:8px;color:#6B7280">Laikas:</td><td style="padding:8px;font-weight:bold">${booking.time}</td></tr>
+        </table>
+        <p>Iki susitikimo!</p>
+      </div>`
+    : `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto">
+        <h2 style="color:#EF4444">Registracija atmesta</h2>
+        <p>Sveiki, ${booking.clientName}!</p>
+        <p>Deja, jūsų registracija buvo atmesta.</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0">
+          <tr><td style="padding:8px;color:#6B7280">Personažas:</td><td style="padding:8px;font-weight:bold">${booking.characterName}</td></tr>
+          <tr><td style="padding:8px;color:#6B7280">Data:</td><td style="padding:8px;font-weight:bold">${dateFormatted}</td></tr>
+          <tr><td style="padding:8px;color:#6B7280">Laikas:</td><td style="padding:8px;font-weight:bold">${booking.time}</td></tr>
+        </table>
+        <p>Prašome susisiekti su mumis dėl alternatyvių datų.</p>
+      </div>`;
+
+  try {
+    await transporter.sendMail({
+      from: smtpFrom,
+      to: clientEmail,
+      subject,
+      html,
+    });
+    console.log(`[EMAIL] Sent ${status} email to ${clientEmail}`);
+  } catch (err) {
+    console.error(`[EMAIL] Failed to send email to ${clientEmail}:`, err);
+  }
+}
+
+async function updateBookingStatus(bookingId: number, newStatus: "confirmed" | "rejected") {
+  const [booking] = await db
+    .select({
+      id: bookingsTable.id,
+      date: bookingsTable.date,
+      time: bookingsTable.time,
+      characterId: bookingsTable.characterId,
+      characterName: charactersTable.name,
+      clientName: bookingsTable.clientName,
+      clientPhone: bookingsTable.clientPhone,
+      clientEmail: bookingsTable.clientEmail,
+      clientAddress: bookingsTable.clientAddress,
+      status: bookingsTable.status,
+      createdAt: bookingsTable.createdAt,
+    })
+    .from(bookingsTable)
+    .innerJoin(charactersTable, eq(bookingsTable.characterId, charactersTable.id))
+    .where(eq(bookingsTable.id, bookingId));
+
+  if (!booking) return null;
+
+  await db
+    .update(bookingsTable)
+    .set({ status: newStatus })
+    .where(eq(bookingsTable.id, bookingId));
+
+  if (booking.clientEmail) {
+    sendBookingEmail(booking.clientEmail, newStatus, {
+      date: booking.date!,
+      time: booking.time,
+      clientName: booking.clientName,
+      characterName: booking.characterName,
+    }).catch(() => {});
+  }
+
+  return {
+    ...booking,
+    status: newStatus,
+    createdAt: booking.createdAt.toISOString(),
+  };
+}
+
+router.patch("/bookings/:id/confirm", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ message: "Invalid booking ID" });
+      return;
+    }
+    const result = await updateBookingStatus(id, "confirmed");
+    if (!result) {
+      res.status(404).json({ message: "Registracija nerasta" });
+      return;
+    }
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.patch("/bookings/:id/reject", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ message: "Invalid booking ID" });
+      return;
+    }
+    const result = await updateBookingStatus(id, "rejected");
+    if (!result) {
+      res.status(404).json({ message: "Registracija nerasta" });
+      return;
+    }
+    res.json(result);
   } catch (error) {
     res.status(500).json({ message: "Internal server error" });
   }

@@ -47,6 +47,14 @@ export interface CreateBookingBody {
   clientAddress: string;
 }
 
+export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus];
+
+export const BookingStatus = {
+  pending: "pending",
+  confirmed: "confirmed",
+  rejected: "rejected",
+} as const;
+
 export interface Booking {
   id: number;
   date: string;
@@ -57,6 +65,7 @@ export interface Booking {
   clientPhone: string;
   clientEmail?: string | null;
   clientAddress: string;
+  status: BookingStatus;
   createdAt: string;
 }
 
@@ -97,7 +106,20 @@ export type ListBookingsParams = {
    * Filter by date (YYYY-MM-DD)
    */
   date?: string;
+  /**
+   * Filter by booking status
+   */
+  status?: ListBookingsStatus;
 };
+
+export type ListBookingsStatus =
+  (typeof ListBookingsStatus)[keyof typeof ListBookingsStatus];
+
+export const ListBookingsStatus = {
+  pending: "pending",
+  confirmed: "confirmed",
+  rejected: "rejected",
+} as const;
 
 export type GetBookedDatesParams = {
   year: number;

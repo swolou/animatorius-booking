@@ -12,6 +12,7 @@ export const bookingsTable = pgTable("bookings", {
   clientPhone: text("client_phone").notNull(),
   clientEmail: text("client_email"),
   clientAddress: text("client_address").notNull(),
+  status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => [
   unique("unique_date_time").on(table.date, table.time),

@@ -5,10 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ListBookingsStatus } from "./listBookingsStatus";
 
 export type ListBookingsParams = {
   /**
    * Filter by date (YYYY-MM-DD)
    */
   date?: Date;
+  /**
+   * Filter by booking status
+   */
+  status?: ListBookingsStatus;
 };

@@ -201,7 +201,7 @@ paths:
       operationId: listBookings
       tags: [bookings]
       summary: List bookings
-      description: Returns bookings, optionally filtered by date
+      description: Returns bookings, optionally filtered by date and status
       parameters:
         - name: date
           in: query
@@ -210,6 +210,13 @@ paths:
             type: string
             format: date
           description: Filter by date (YYYY-MM-DD)
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, confirmed, rejected]
+          description: Filter by booking status
       responses:
         "200":
           description: List of bookings
@@ -219,6 +226,58 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/confirm:
+    patch:
+      operationId: confirmBooking
+      tags: [bookings]
+      summary: Confirm a booking
+      description: Sets booking status to confirmed and optionally sends email notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bookings/{id}/reject:
+    patch:
+      operationId: rejectBooking
+      tags: [bookings]
+      summary: Reject a booking
+      description: Sets booking status to rejected and optionally sends email notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /booked-dates:
     get:
@@ -391,6 +450,9 @@ components:
           nullable: true
         clientAddress:
           type: string
+        status:
+          type: string
+          enum: [pending, confirmed, rejected]
         createdAt:
           type: string
           format: date-time
@@ -403,6 +465,7 @@ components:
         - clientName
         - clientPhone
         - clientAddress
+        - status
         - createdAt
 
     BookedDate:

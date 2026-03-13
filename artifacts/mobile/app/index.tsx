@@ -170,10 +170,14 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomInset + (canBook ? 100 : 20) }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
+        <Pressable
+          style={styles.header}
+          onLongPress={() => router.push("/admin")}
+          delayLongPress={800}
+        >
           <Text style={styles.headerTitle}>Registracija</Text>
           <Text style={styles.headerSubtitle}>Pasirinkite personažą, dieną ir laiką</Text>
-        </View>
+        </Pressable>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Personažai</Text>

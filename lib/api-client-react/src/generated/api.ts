@@ -727,7 +727,7 @@ export const useCreateBooking = <
 };
 
 /**
- * Returns bookings, optionally filtered by date
+ * Returns bookings, optionally filtered by date and status
  * @summary List bookings
  */
 export const getListBookingsUrl = (params?: ListBookingsParams) => {
@@ -820,6 +820,176 @@ export function useListBookings<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Sets booking status to confirmed and optionally sends email notification
+ * @summary Confirm a booking
+ */
+export const getConfirmBookingUrl = (id: number) => {
+  return `/api/bookings/${id}/confirm`;
+};
+
+export const confirmBooking = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Booking> => {
+  return customFetch<Booking>(getConfirmBookingUrl(id), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getConfirmBookingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmBooking>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof confirmBooking>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["confirmBooking"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof confirmBooking>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return confirmBooking(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ConfirmBookingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof confirmBooking>>
+>;
+
+export type ConfirmBookingMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Confirm a booking
+ */
+export const useConfirmBooking = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof confirmBooking>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof confirmBooking>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getConfirmBookingMutationOptions(options));
+};
+
+/**
+ * Sets booking status to rejected and optionally sends email notification
+ * @summary Reject a booking
+ */
+export const getRejectBookingUrl = (id: number) => {
+  return `/api/bookings/${id}/reject`;
+};
+
+export const rejectBooking = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Booking> => {
+  return customFetch<Booking>(getRejectBookingUrl(id), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getRejectBookingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectBooking>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rejectBooking>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["rejectBooking"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rejectBooking>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return rejectBooking(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RejectBookingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof rejectBooking>>
+>;
+
+export type RejectBookingMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Reject a booking
+ */
+export const useRejectBooking = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectBooking>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof rejectBooking>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getRejectBookingMutationOptions(options));
+};
 
 /**
  * Returns a list of dates that have at least one booking in a given month

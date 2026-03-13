@@ -18,6 +18,7 @@ Animator client booking system — mobile app (Expo) + Express API + PostgreSQL.
 - **Build**: esbuild (CJS bundle)
 - **Mobile**: Expo (React Native) with Expo Router
 - **Object Storage**: Google Cloud Storage (Replit-managed)
+- **Email**: nodemailer (SMTP, configured via env vars)
 
 ## Structure
 
@@ -56,6 +57,8 @@ artifacts-monorepo/
 - client_name (text, not null)
 - client_phone (text, not null)
 - client_email (text, nullable)
+- client_address (text, not null)
+- status (text, not null, default 'pending') — values: pending, confirmed, rejected
 - created_at (timestamp, default now)
 - UNIQUE(date, time) — prevents double booking
 
@@ -74,11 +77,25 @@ artifacts-monorepo/
 - `DELETE /api/characters/:id` — delete character (admin, blocked if has bookings)
 - `GET /api/available-slots?date=YYYY-MM-DD[&characterId=N]` — get time slots for a date (uses availability_rules table)
 - `POST /api/bookings` — create a booking (validates conflicts)
-- `GET /api/bookings?date=YYYY-MM-DD` — list bookings
+- `GET /api/bookings?date=YYYY-MM-DD&status=pending|confirmed|rejected` — list bookings with optional filters
+- `PATCH /api/bookings/:id/confirm` — confirm a booking (sends email if SMTP configured)
+- `PATCH /api/bookings/:id/reject` — reject a booking (sends email if SMTP configured)
 - `GET /api/booked-dates?year=N&month=N` — booked dates in a month
 - `POST /api/storage/uploads/request-url` — presigned upload URL
 - `GET /api/storage/objects/*` — serve uploaded objects
 - `GET /api/storage/public-objects/*` — serve public assets
+
+## Email Configuration (SMTP)
+
+Email notifications are sent via nodemailer when bookings are confirmed/rejected.
+Configure these environment variables to enable:
+- `SMTP_HOST` — SMTP server hostname (e.g. smtp.gmail.com)
+- `SMTP_PORT` — SMTP port (587 for TLS, 465 for SSL)
+- `SMTP_USER` — SMTP username / email
+- `SMTP_PASS` — SMTP password / app password
+- `SMTP_FROM` — From address (defaults to SMTP_USER)
+
+If not configured, email sending is gracefully skipped.
 
 ## Available Time Slots
 
@@ -87,9 +104,11 @@ Hardcoded: 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00, 18:00
 ## Mobile App Screens
 
 - **Home (index)** — character picker, calendar, time slots, booking button
-- **Booking** — contact form (name, phone, email), booking summary
-- **Confirmation** — success screen with booking details
+  - Long press on "Registracija" title (800ms) → navigates to admin screen
+- **Booking** — contact form (name, phone, address, email), booking summary
+- **Confirmation** — success screen with booking details including address
 - **Character Detail** — character info and photo gallery (modal)
+- **Admin** — booking management: list all bookings, filter by status, confirm/reject with color-coded badges
 
 ## Scripts
 

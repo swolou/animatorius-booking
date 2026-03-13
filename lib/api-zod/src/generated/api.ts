@@ -119,11 +119,15 @@ export const CreateBookingBody = zod.object({
 });
 
 /**
- * Returns bookings, optionally filtered by date
+ * Returns bookings, optionally filtered by date and status
  * @summary List bookings
  */
 export const ListBookingsQueryParams = zod.object({
   date: zod.date().optional().describe("Filter by date (YYYY-MM-DD)"),
+  status: zod
+    .enum(["pending", "confirmed", "rejected"])
+    .optional()
+    .describe("Filter by booking status"),
 });
 
 export const ListBookingsResponseItem = zod.object({
@@ -136,9 +140,54 @@ export const ListBookingsResponseItem = zod.object({
   clientPhone: zod.string(),
   clientEmail: zod.string().nullish(),
   clientAddress: zod.string(),
+  status: zod.enum(["pending", "confirmed", "rejected"]),
   createdAt: zod.date(),
 });
 export const ListBookingsResponse = zod.array(ListBookingsResponseItem);
+
+/**
+ * Sets booking status to confirmed and optionally sends email notification
+ * @summary Confirm a booking
+ */
+export const ConfirmBookingParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const ConfirmBookingResponse = zod.object({
+  id: zod.number(),
+  date: zod.date(),
+  time: zod.string(),
+  characterId: zod.number(),
+  characterName: zod.string(),
+  clientName: zod.string(),
+  clientPhone: zod.string(),
+  clientEmail: zod.string().nullish(),
+  clientAddress: zod.string(),
+  status: zod.enum(["pending", "confirmed", "rejected"]),
+  createdAt: zod.date(),
+});
+
+/**
+ * Sets booking status to rejected and optionally sends email notification
+ * @summary Reject a booking
+ */
+export const RejectBookingParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const RejectBookingResponse = zod.object({
+  id: zod.number(),
+  date: zod.date(),
+  time: zod.string(),
+  characterId: zod.number(),
+  characterName: zod.string(),
+  clientName: zod.string(),
+  clientPhone: zod.string(),
+  clientEmail: zod.string().nullish(),
+  clientAddress: zod.string(),
+  status: zod.enum(["pending", "confirmed", "rejected"]),
+  createdAt: zod.date(),
+});
 
 /**
  * Returns a list of dates that have at least one booking in a given month
