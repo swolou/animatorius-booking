@@ -571,9 +571,15 @@ importers:
 
   scripts:
     dependencies:
+      '@google-cloud/storage':
+        specifier: ^7.19.0
+        version: 7.19.0
       '@workspace/db':
         specifier: workspace:*
         version: link:../lib/db
+      google-auth-library:
+        specifier: ^10.6.1
+        version: 10.6.1
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

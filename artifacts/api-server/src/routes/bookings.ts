@@ -1,11 +1,35 @@
 import { Router, type IRouter } from "express";
 import { eq, and, sql } from "drizzle-orm";
 import { db, bookingsTable, charactersTable, availabilityRulesTable } from "@workspace/db";
-import {
-  CreateBookingBody,
-  GetAvailableSlotsQueryParams,
-  GetBookedDatesQueryParams,
-} from "@workspace/api-zod";
+
+interface BookingInput {
+  date: string;
+  time: string;
+  characterId: number;
+  clientName: string;
+  clientPhone: string;
+  clientEmail?: string;
+}
+
+function parseBookingBody(body: Record<string, unknown>): BookingInput | null {
+  if (
+    typeof body.date !== "string" ||
+    typeof body.time !== "string" ||
+    typeof body.characterId !== "number" ||
+    typeof body.clientName !== "string" ||
+    typeof body.clientPhone !== "string"
+  ) {
+    return null;
+  }
+  return {
+    date: body.date,
+    time: body.time,
+    characterId: body.characterId,
+    clientName: body.clientName,
+    clientPhone: body.clientPhone,
+    clientEmail: typeof body.clientEmail === "string" ? body.clientEmail : undefined,
+  };
+}
 
 async function getAvailableTimesForDate(dateStr: string): Promise<string[]> {
   const date = new Date(dateStr);
@@ -65,12 +89,12 @@ router.get("/available-slots", async (req, res) => {
 
 router.post("/bookings", async (req, res) => {
   try {
-    const { date, time, characterId, clientName, clientPhone, clientEmail } = req.body;
-
-    if (!date || !time || !characterId || !clientName || !clientPhone) {
+    const bookingInput = parseBookingBody(req.body);
+    if (!bookingInput) {
       res.status(400).json({ message: "Privalomi laukai: date, time, characterId, clientName, clientPhone" });
       return;
     }
+    const { date, time, characterId, clientName, clientPhone, clientEmail } = bookingInput;
 
     const availableTimes = await getAvailableTimesForDate(date);
     if (!availableTimes.includes(time)) {

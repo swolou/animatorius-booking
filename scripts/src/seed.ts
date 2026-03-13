@@ -1,35 +1,43 @@
 import { db, charactersTable, availabilityRulesTable } from "@workspace/db";
+import { Storage } from "@google-cloud/storage";
+import * as fs from "fs";
+import * as path from "path";
+
+const BUCKET_ID = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID || "";
+const PRIVATE_DIR = process.env.PRIVATE_OBJECT_DIR || "";
+
+const characterImageMap: Record<string, string> = {
+  "Pelytė Minė": "mouse.png",
+  "Fėja Žvaigždutė": "fairy.png",
+  "Piratų Kapitonas": "pirate.png",
+  "Princesė Lėlytė": "princess.png",
+  "Robotukas Zipas": "robot.png",
+};
 
 const characters = [
   {
     name: "Pelytė Minė",
     description: "Linksma ir žaisminga pelytė, mėgstanti šokti ir dainuoti. Puikiai tinka mažiems vaikams nuo 2 metų.",
-    photoUrls: [] as string[],
   },
   {
     name: "Meškiukas Pūkuotukas",
     description: "Švelnus ir draugiškas meškiukas, kuris myli medų ir apkabinimus. Idealus gimtadienio svečias.",
-    photoUrls: [] as string[],
   },
   {
     name: "Fėja Žvaigždutė",
     description: "Nuostabi fėja su spindulinga suknele ir burtų lazdele. Atlieka magijos triukus ir pasakoja pasakas.",
-    photoUrls: [] as string[],
   },
   {
     name: "Piratų Kapitonas",
     description: "Drąsus ir nuotaikingas piratų kapitonas. Organizuoja lobių paieškas ir nuotykių žaidimus.",
-    photoUrls: [] as string[],
   },
   {
     name: "Princesė Lėlytė",
     description: "Elegantiška princesė su tiara ir puošnia suknele. Moko šokių ir etiketės, organizuoja arbatėlę.",
-    photoUrls: [] as string[],
   },
   {
     name: "Robotukas Zipas",
     description: "Futuristinis robotas su šviečiančiais elementais. Organizuoja mokslinius eksperimentus ir technologijų žaidimus.",
-    photoUrls: [] as string[],
   },
 ];
 
@@ -37,6 +45,39 @@ const AVAILABLE_TIMES = [
   "09:00", "10:00", "11:00", "12:00", "13:00",
   "14:00", "15:00", "16:00", "17:00", "18:00",
 ];
+
+async function uploadCharacterImage(imageName: string): Promise<string | null> {
+  const imagePath = path.resolve(__dirname, "../../attached_assets/characters", imageName);
+  if (!fs.existsSync(imagePath)) {
+    console.log(`    Image not found: ${imagePath}`);
+    return null;
+  }
+
+  if (!BUCKET_ID || !PRIVATE_DIR) {
+    console.log("    Object storage not configured, skipping image upload");
+    return null;
+  }
+
+  const storage = new Storage();
+  const bucket = storage.bucket(BUCKET_ID);
+  const objectName = `uploads/characters/${imageName}`;
+  const fullPath = PRIVATE_DIR.endsWith("/")
+    ? `${PRIVATE_DIR}${objectName}`
+    : `${PRIVATE_DIR}/${objectName}`;
+
+  const parts = fullPath.startsWith("/") ? fullPath.slice(1) : fullPath;
+  const bucketPrefix = `${BUCKET_ID}/`;
+  const gcsObjectName = parts.startsWith(bucketPrefix)
+    ? parts.slice(bucketPrefix.length)
+    : parts;
+
+  await bucket.upload(imagePath, {
+    destination: gcsObjectName,
+    contentType: "image/png",
+  });
+
+  return `/api/storage/objects/uploads/characters/${imageName}`;
+}
 
 async function seed() {
   console.log("Seeding characters...");
@@ -46,12 +87,24 @@ async function seed() {
     console.log(`Found ${existingCharacters.length} existing characters, skipping character seed.`);
   } else {
     for (const character of characters) {
-      const [inserted] = await db.insert(charactersTable).values(character).returning();
-      console.log(`  Created: ${inserted.name} (id=${inserted.id})`);
+      const imageName = characterImageMap[character.name];
+      let photoUrls: string[] = [];
+
+      if (imageName) {
+        console.log(`  Uploading image for ${character.name}...`);
+        const url = await uploadCharacterImage(imageName);
+        if (url) {
+          photoUrls = [url];
+        }
+      }
+
+      const [inserted] = await db.insert(charactersTable).values({
+        ...character,
+        photoUrls,
+      }).returning();
+      console.log(`  Created: ${inserted.name} (id=${inserted.id}, photos=${inserted.photoUrls.length})`);
     }
     console.log("Character seeding complete!");
-    console.log("Note: Upload character photos via /api/storage/uploads/request-url,");
-    console.log("then update each character via PUT /api/characters/:id with photoUrls.");
   }
 
   console.log("\nSeeding availability rules...");
