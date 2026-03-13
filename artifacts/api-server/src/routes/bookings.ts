@@ -443,4 +443,27 @@ router.patch("/bookings/:id/reject", async (req, res) => {
   }
 });
 
+router.delete("/bookings/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (isNaN(id)) {
+      res.status(400).json({ message: "Neteisingas užsakymo ID" });
+      return;
+    }
+    const existing = await db
+      .select({ id: bookingsTable.id })
+      .from(bookingsTable)
+      .where(eq(bookingsTable.id, id))
+      .limit(1);
+    if (existing.length === 0) {
+      res.status(404).json({ message: "Registracija nerasta" });
+      return;
+    }
+    await db.delete(bookingsTable).where(eq(bookingsTable.id, id));
+    res.status(204).send();
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
 export default router;

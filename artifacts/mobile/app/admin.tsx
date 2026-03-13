@@ -147,6 +147,20 @@ export default function AdminScreen() {
     );
   }, [confirmMutation]);
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) =>
+      apiFetch(`/bookings/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
+    },
+    onError: (error: Error) => {
+      Alert.alert("Klaida", error.message);
+    },
+  });
+
   const handleReject = useCallback((booking: Booking) => {
     Alert.alert(
       "Atmesti registraciją?",
@@ -161,6 +175,28 @@ export default function AdminScreen() {
       ]
     );
   }, [rejectMutation]);
+
+  const handleDelete = useCallback((booking: Booking) => {
+    const msg = `${booking.clientName}\n${formatDisplayDate(booking.date)} ${booking.time}\n${booking.characterName}`;
+    if (Platform.OS === "web") {
+      if (window.confirm(`Ištrinti registraciją?\n\n${msg}`)) {
+        deleteMutation.mutate(booking.id);
+      }
+    } else {
+      Alert.alert(
+        "Ištrinti registraciją?",
+        msg,
+        [
+          { text: "Atšaukti", style: "cancel" },
+          {
+            text: "Ištrinti",
+            style: "destructive",
+            onPress: () => deleteMutation.mutate(booking.id),
+          },
+        ]
+      );
+    }
+  }, [deleteMutation]);
 
   const sortedBookings = useMemo(() => {
     if (!bookings) return [];
@@ -188,9 +224,21 @@ export default function AdminScreen() {
               {STATUS_LABELS[item.status] || item.status}
             </Text>
           </View>
-          <Text style={styles.cardDate}>
-            {formatDisplayDate(item.date)} {item.time}
-          </Text>
+          <View style={styles.cardHeaderRight}>
+            <Text style={styles.cardDate}>
+              {formatDisplayDate(item.date)} {item.time}
+            </Text>
+            <Pressable
+              style={({ pressed }) => [
+                styles.deleteBtn,
+                pressed && styles.deleteBtnPressed,
+              ]}
+              onPress={() => handleDelete(item)}
+              disabled={deleteMutation.isPending}
+            >
+              <Feather name="trash-2" size={16} color="#EF4444" />
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.cardBody}>
@@ -253,7 +301,7 @@ export default function AdminScreen() {
         )}
       </View>
     );
-  }, [handleConfirm, handleReject, confirmMutation.isPending, rejectMutation.isPending]);
+  }, [handleConfirm, handleReject, handleDelete, confirmMutation.isPending, rejectMutation.isPending, deleteMutation.isPending]);
 
   const filterButtons: { key: StatusFilter; label: string }[] = [
     { key: "all", label: "Visos" },
@@ -489,10 +537,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
   },
+  cardHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
   cardDate: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
     color: Colors.light.textSecondary,
+  },
+  deleteBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#FEE2E2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteBtnPressed: {
+    opacity: 0.6,
   },
   cardBody: {
     paddingHorizontal: 16,
