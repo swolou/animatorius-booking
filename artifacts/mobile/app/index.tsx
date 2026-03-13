@@ -331,7 +331,7 @@ export default function HomeScreen() {
                 const isToday = dateStr === today;
                 const booked = bookedDateMap[dateStr];
                 const isBlocked = booked?.blocked === true;
-                const fullyBooked = booked && booked.bookedSlots >= booked.totalSlots;
+                const fullyBooked = !isBlocked && booked && booked.totalSlots > 0 && booked.bookedSlots >= booked.totalSlots;
                 const isDisabled = isPast || !!fullyBooked || isBlocked;
 
                 return (

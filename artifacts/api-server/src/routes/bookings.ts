@@ -310,8 +310,8 @@ router.get("/booked-dates", async (req, res) => {
       const total = slotsPerDow.get(drizzleDow) || 0;
       return {
         date: r.date,
-        totalSlots: total,
-        bookedSlots: blockedSet.has(r.date) ? total : r.bookedSlots,
+        totalSlots: blockedSet.has(r.date) ? 0 : total,
+        bookedSlots: blockedSet.has(r.date) ? 0 : r.bookedSlots,
         blocked: blockedSet.has(r.date),
       };
     });
@@ -322,7 +322,7 @@ router.get("/booked-dates", async (req, res) => {
         const dow = d.getUTCDay();
         const drizzleDow = dow === 0 ? 7 : dow;
         const total = slotsPerDow.get(drizzleDow) || 0;
-        mapped.push({ date: bd.date, totalSlots: total, bookedSlots: total, blocked: true });
+        mapped.push({ date: bd.date, totalSlots: 0, bookedSlots: 0, blocked: true });
       }
     }
 
