@@ -21,6 +21,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "@/constants/colors";
 import { API_BASE, apiFetch } from "@/lib/api";
 
+function resolvePhotoUrl(url: string): string {
+  if (url.startsWith("http")) return url;
+  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  if (domain) {
+    return `https://${domain}${url}`;
+  }
+  return url;
+}
+
 type Character = {
   id: number;
   name: string;
@@ -191,7 +200,7 @@ export default function HomeScreen() {
                   ]}>
                     {char.photoUrls.length > 0 ? (
                       <Image
-                        source={{ uri: char.photoUrls[0].startsWith("http") ? char.photoUrls[0] : `${API_BASE.replace("/api", "")}/api/storage${char.photoUrls[0]}` }}
+                        source={{ uri: resolvePhotoUrl(char.photoUrls[0]) }}
                         style={styles.characterImage}
                       />
                     ) : (
@@ -397,7 +406,7 @@ export default function HomeScreen() {
                 keyExtractor={(item, index) => `${index}`}
                 renderItem={({ item }) => (
                   <Image
-                    source={{ uri: item.startsWith("http") ? item : `${API_BASE.replace("/api", "")}/api/storage${item}` }}
+                    source={{ uri: resolvePhotoUrl(item) }}
                     style={styles.modalImage}
                     resizeMode="cover"
                   />

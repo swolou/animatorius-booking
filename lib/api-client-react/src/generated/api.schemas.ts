@@ -23,6 +23,12 @@ export interface CreateCharacterBody {
   photoUrls?: string[];
 }
 
+export interface UpdateCharacterBody {
+  name?: string;
+  description?: string;
+  photoUrls?: string[];
+}
+
 export interface TimeSlot {
   /** Time in HH:MM format */
   time: string;

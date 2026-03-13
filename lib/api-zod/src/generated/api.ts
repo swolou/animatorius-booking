@@ -54,6 +54,36 @@ export const GetCharacterResponse = zod.object({
 });
 
 /**
+ * Updates a character's details (admin)
+ * @summary Update a character
+ */
+export const UpdateCharacterParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateCharacterBody = zod.object({
+  name: zod.string().optional(),
+  description: zod.string().optional(),
+  photoUrls: zod.array(zod.string()).optional(),
+});
+
+export const UpdateCharacterResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string(),
+  photoUrls: zod.array(zod.string()),
+  createdAt: zod.date(),
+});
+
+/**
+ * Deletes a character (admin)
+ * @summary Delete a character
+ */
+export const DeleteCharacterParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
  * Returns available and booked time slots for a given date
  * @summary Get available time slots for a date
  */

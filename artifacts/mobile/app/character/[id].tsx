@@ -19,6 +19,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "@/constants/colors";
 import { API_BASE, apiFetch } from "@/lib/api";
 
+function resolvePhotoUrl(url: string): string {
+  if (url.startsWith("http")) return url;
+  const domain = process.env.EXPO_PUBLIC_DOMAIN || "";
+  if (domain) {
+    return `https://${domain}${url}`;
+  }
+  return url;
+}
+
 type Character = {
   id: number;
   name: string;
@@ -61,10 +70,7 @@ export default function CharacterDetailScreen() {
     );
   }
 
-  const getImageUri = (url: string) => {
-    if (url.startsWith("http")) return url;
-    return `${API_BASE.replace("/api", "")}/api/storage${url}`;
-  };
+  const getImageUri = resolvePhotoUrl;
 
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>

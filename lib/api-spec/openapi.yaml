@@ -91,6 +91,56 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateCharacter
+      tags: [characters]
+      summary: Update a character
+      description: Updates a character's details (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCharacterBody"
+      responses:
+        "200":
+          description: Character updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+        "404":
+          description: Character not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteCharacter
+      tags: [characters]
+      summary: Delete a character
+      description: Deletes a character (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Character deleted
+        "404":
+          description: Character not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /available-slots:
     get:
@@ -263,6 +313,18 @@ components:
       required:
         - name
         - description
+
+    UpdateCharacterBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        photoUrls:
+          type: array
+          items:
+            type: string
 
     TimeSlot:
       type: object

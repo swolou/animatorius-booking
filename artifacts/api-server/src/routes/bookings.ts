@@ -17,15 +17,21 @@ const router: IRouter = Router();
 router.get("/available-slots", async (req, res) => {
   try {
     const dateParam = req.query.date as string;
+    const characterIdParam = req.query.characterId as string | undefined;
     if (!dateParam) {
       res.status(400).json({ message: "date parameter is required" });
       return;
     }
 
+    let condition = eq(bookingsTable.date, dateParam);
+    if (characterIdParam) {
+      condition = and(condition, eq(bookingsTable.characterId, Number(characterIdParam)))!;
+    }
+
     const existingBookings = await db
       .select()
       .from(bookingsTable)
-      .where(eq(bookingsTable.date, dateParam));
+      .where(condition);
 
     const bookedTimes = new Set(existingBookings.map((b) => b.time));
 

@@ -30,6 +30,7 @@ import type {
   RequestUploadUrlBody,
   RequestUploadUrlResponse,
   TimeSlot,
+  UpdateCharacterBody,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -366,6 +367,179 @@ export function useGetCharacter<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Updates a character's details (admin)
+ * @summary Update a character
+ */
+export const getUpdateCharacterUrl = (id: number) => {
+  return `/api/characters/${id}`;
+};
+
+export const updateCharacter = async (
+  id: number,
+  updateCharacterBody: UpdateCharacterBody,
+  options?: RequestInit,
+): Promise<Character> => {
+  return customFetch<Character>(getUpdateCharacterUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateCharacterBody),
+  });
+};
+
+export const getUpdateCharacterMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCharacter>>,
+    TError,
+    { id: number; data: BodyType<UpdateCharacterBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCharacter>>,
+  TError,
+  { id: number; data: BodyType<UpdateCharacterBody> },
+  TContext
+> => {
+  const mutationKey = ["updateCharacter"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCharacter>>,
+    { id: number; data: BodyType<UpdateCharacterBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateCharacter(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCharacterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCharacter>>
+>;
+export type UpdateCharacterMutationBody = BodyType<UpdateCharacterBody>;
+export type UpdateCharacterMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update a character
+ */
+export const useUpdateCharacter = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCharacter>>,
+    TError,
+    { id: number; data: BodyType<UpdateCharacterBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateCharacter>>,
+  TError,
+  { id: number; data: BodyType<UpdateCharacterBody> },
+  TContext
+> => {
+  return useMutation(getUpdateCharacterMutationOptions(options));
+};
+
+/**
+ * Deletes a character (admin)
+ * @summary Delete a character
+ */
+export const getDeleteCharacterUrl = (id: number) => {
+  return `/api/characters/${id}`;
+};
+
+export const deleteCharacter = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCharacterUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCharacterMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCharacter>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteCharacter>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteCharacter"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteCharacter>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteCharacter(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCharacterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteCharacter>>
+>;
+
+export type DeleteCharacterMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a character
+ */
+export const useDeleteCharacter = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteCharacter>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteCharacter>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteCharacterMutationOptions(options));
+};
 
 /**
  * Returns available and booked time slots for a given date

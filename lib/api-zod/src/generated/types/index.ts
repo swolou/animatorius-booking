@@ -19,3 +19,4 @@ export * from "./listBookingsParams";
 export * from "./requestUploadUrlBody";
 export * from "./requestUploadUrlResponse";
 export * from "./timeSlot";
+export * from "./updateCharacterBody";

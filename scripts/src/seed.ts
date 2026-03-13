@@ -39,15 +39,18 @@ async function seed() {
   const existing = await db.select().from(charactersTable);
   if (existing.length > 0) {
     console.log(`Found ${existing.length} existing characters, skipping seed.`);
+    console.log("To re-seed, delete all characters first.");
     process.exit(0);
   }
 
   for (const character of characters) {
-    await db.insert(charactersTable).values(character);
-    console.log(`  Created: ${character.name}`);
+    const [inserted] = await db.insert(charactersTable).values(character).returning();
+    console.log(`  Created: ${inserted.name} (id=${inserted.id})`);
   }
 
-  console.log("Seeding complete!");
+  console.log("\nSeeding complete!");
+  console.log("Note: Character photos should be uploaded separately via the /api/storage/uploads/request-url endpoint");
+  console.log("and then updated on each character via PUT /api/characters/:id with photoUrls.");
   process.exit(0);
 }
 
