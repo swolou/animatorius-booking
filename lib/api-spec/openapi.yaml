@@ -308,6 +308,96 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /blocked-dates:
+    get:
+      operationId: listBlockedDates
+      tags: [bookings]
+      summary: List blocked dates
+      description: Returns blocked dates for a given month (admin)
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of blocked dates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlockedDate"
+    post:
+      operationId: createBlockedDate
+      tags: [bookings]
+      summary: Block a date
+      description: Blocks a date so no bookings can be made (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  format: date
+                reason:
+                  type: string
+                  nullable: true
+              required:
+                - date
+      responses:
+        "201":
+          description: Date blocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockedDate"
+        "409":
+          description: Date already blocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /blocked-dates/{date}:
+    delete:
+      operationId: deleteBlockedDate
+      tags: [bookings]
+      summary: Unblock a date
+      description: Removes the block on a date (admin)
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Date unblocked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        "404":
+          description: Blocked date not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /booked-dates:
     get:
       operationId: getBookedDates
@@ -508,10 +598,25 @@ components:
           type: integer
         bookedSlots:
           type: integer
+        blocked:
+          type: boolean
       required:
         - date
         - totalSlots
         - bookedSlots
+        - blocked
+
+    BlockedDate:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        reason:
+          type: string
+          nullable: true
+      required:
+        - date
 
     ErrorResponse:
       type: object

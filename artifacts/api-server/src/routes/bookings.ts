@@ -124,6 +124,16 @@ router.post("/bookings", async (req, res) => {
       return;
     }
 
+    const [blockedEntry] = await db
+      .select({ id: blockedDatesTable.id })
+      .from(blockedDatesTable)
+      .where(eq(blockedDatesTable.date, date))
+      .limit(1);
+    if (blockedEntry) {
+      res.status(400).json({ message: "Ši diena yra užblokuota ir registracija negalima" });
+      return;
+    }
+
     const availableTimes = await getAvailableTimesForDate(date);
     if (!availableTimes.includes(time)) {
       res.status(400).json({ message: "Netinkamas laiko tarpsnis" });
