@@ -313,16 +313,16 @@ paths:
       operationId: listBlockedDates
       tags: [bookings]
       summary: List blocked dates
-      description: Returns blocked dates for a given month (admin)
+      description: Returns blocked dates, optionally filtered by month (admin)
       parameters:
         - name: year
           in: query
-          required: true
+          required: false
           schema:
             type: integer
         - name: month
           in: query
-          required: true
+          required: false
           schema:
             type: integer
       responses:
