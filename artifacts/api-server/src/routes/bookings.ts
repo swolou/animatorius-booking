@@ -67,15 +67,18 @@ router.get("/available-slots", async (req, res) => {
 
     const availableTimes = await getAvailableTimesForDate(dateParam);
 
-    let condition = eq(bookingsTable.date, dateParam);
+    const activeConditions = [
+      eq(bookingsTable.date, dateParam),
+      sql`${bookingsTable.status} != 'rejected'`,
+    ];
     if (characterIdParam) {
-      condition = and(condition, eq(bookingsTable.characterId, Number(characterIdParam)))!;
+      activeConditions.push(eq(bookingsTable.characterId, Number(characterIdParam)));
     }
 
     const existingBookings = await db
       .select()
       .from(bookingsTable)
-      .where(condition);
+      .where(and(...activeConditions));
 
     const bookedTimes = new Set(existingBookings.map((b) => b.time));
 
@@ -114,7 +117,11 @@ router.post("/bookings", async (req, res) => {
     const [existingBooking] = await db
       .select()
       .from(bookingsTable)
-      .where(and(eq(bookingsTable.date, date), eq(bookingsTable.time, time)));
+      .where(and(
+        eq(bookingsTable.date, date),
+        eq(bookingsTable.time, time),
+        sql`${bookingsTable.status} != 'rejected'`
+      ));
 
     if (existingBooking) {
       res.status(409).json({ message: "Šis laikas jau užimtas" });
@@ -130,6 +137,14 @@ router.post("/bookings", async (req, res) => {
       res.status(404).json({ message: "Personažas nerastas" });
       return;
     }
+
+    await db
+      .delete(bookingsTable)
+      .where(and(
+        eq(bookingsTable.date, date),
+        eq(bookingsTable.time, time),
+        eq(bookingsTable.status, "rejected")
+      ));
 
     const [booking] = await db
       .insert(bookingsTable)
@@ -236,7 +251,8 @@ router.get("/booked-dates", async (req, res) => {
       .where(
         and(
           sql`${bookingsTable.date} >= ${startDate}`,
-          sql`${bookingsTable.date} < ${endDate}`
+          sql`${bookingsTable.date} < ${endDate}`,
+          sql`${bookingsTable.status} != 'rejected'`
         )
       )
       .groupBy(bookingsTable.date);
