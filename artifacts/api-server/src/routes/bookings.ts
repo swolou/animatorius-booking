@@ -99,6 +99,11 @@ router.post("/bookings", async (req, res) => {
     }
     const { date, time, characterId, clientName, clientPhone, clientEmail, clientAddress } = bookingInput;
 
+    if (clientAddress.trim().length < 5) {
+      res.status(400).json({ message: "Adresas per trumpas (min. 5 simboliai)" });
+      return;
+    }
+
     const availableTimes = await getAvailableTimesForDate(date);
     if (!availableTimes.includes(time)) {
       res.status(400).json({ message: "Netinkamas laiko tarpsnis" });
