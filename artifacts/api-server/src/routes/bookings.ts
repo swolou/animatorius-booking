@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, sql, desc } from "drizzle-orm";
-import { db, bookingsTable, charactersTable, availabilityRulesTable } from "@workspace/db";
+import { db, bookingsTable, charactersTable, availabilityRulesTable, blockedDatesTable } from "@workspace/db";
 import nodemailer from "nodemailer";
 
 interface BookingInput {
@@ -63,6 +63,16 @@ router.get("/available-slots", async (req, res) => {
     const characterIdParam = req.query.characterId as string | undefined;
     if (!dateParam) {
       res.status(400).json({ message: "date parameter is required" });
+      return;
+    }
+
+    const blocked = await db
+      .select({ id: blockedDatesTable.id })
+      .from(blockedDatesTable)
+      .where(eq(blockedDatesTable.date, dateParam))
+      .limit(1);
+    if (blocked.length > 0) {
+      res.json([]);
       return;
     }
 
@@ -272,18 +282,41 @@ router.get("/booked-dates", async (req, res) => {
       slotsPerDow.set(rule.dayOfWeek, (slotsPerDow.get(rule.dayOfWeek) || 0) + 1);
     }
 
-    res.json(
-      results.map((r) => {
-        const d = new Date(r.date);
+    const blockedInMonth = await db
+      .select({ date: blockedDatesTable.date })
+      .from(blockedDatesTable)
+      .where(
+        and(
+          sql`${blockedDatesTable.date} >= ${startDate}`,
+          sql`${blockedDatesTable.date} < ${endDate}`
+        )
+      );
+    const blockedSet = new Set(blockedInMonth.map((b) => b.date));
+
+    const mapped = results.map((r) => {
+      const d = new Date(r.date);
+      const dow = d.getUTCDay();
+      const drizzleDow = dow === 0 ? 7 : dow;
+      const total = slotsPerDow.get(drizzleDow) || 0;
+      return {
+        date: r.date,
+        totalSlots: total,
+        bookedSlots: blockedSet.has(r.date) ? total : r.bookedSlots,
+        blocked: blockedSet.has(r.date),
+      };
+    });
+
+    for (const bd of blockedInMonth) {
+      if (!results.find((r) => r.date === bd.date)) {
+        const d = new Date(bd.date);
         const dow = d.getUTCDay();
         const drizzleDow = dow === 0 ? 7 : dow;
-        return {
-          date: r.date,
-          totalSlots: slotsPerDow.get(drizzleDow) || 0,
-          bookedSlots: r.bookedSlots,
-        };
-      })
-    );
+        const total = slotsPerDow.get(drizzleDow) || 0;
+        mapped.push({ date: bd.date, totalSlots: total, bookedSlots: total, blocked: true });
+      }
+    }
+
+    res.json(mapped);
   } catch (error) {
     res.status(500).json({ message: "Internal server error" });
   }
@@ -460,6 +493,88 @@ router.delete("/bookings/:id", async (req, res) => {
       return;
     }
     await db.delete(bookingsTable).where(eq(bookingsTable.id, id));
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.get("/blocked-dates", async (req, res) => {
+  try {
+    const year = req.query.year as string;
+    const month = req.query.month as string;
+
+    let conditions;
+    if (year && month) {
+      const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+      const endMonth = Number(month) === 12 ? 1 : Number(month) + 1;
+      const endYear = Number(month) === 12 ? Number(year) + 1 : Number(year);
+      const endDate = `${endYear}-${String(endMonth).padStart(2, "0")}-01`;
+      conditions = and(
+        sql`${blockedDatesTable.date} >= ${startDate}`,
+        sql`${blockedDatesTable.date} < ${endDate}`
+      );
+    }
+
+    const results = await db
+      .select()
+      .from(blockedDatesTable)
+      .where(conditions);
+
+    res.json(results.map((r) => ({ date: r.date, reason: r.reason })));
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.post("/blocked-dates", async (req, res) => {
+  try {
+    const { date, reason } = req.body;
+    if (!date || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      res.status(400).json({ message: "Privalomas laukas: date (YYYY-MM-DD)" });
+      return;
+    }
+
+    const existing = await db
+      .select({ id: blockedDatesTable.id })
+      .from(blockedDatesTable)
+      .where(eq(blockedDatesTable.date, date))
+      .limit(1);
+    if (existing.length > 0) {
+      res.status(409).json({ message: "Ši diena jau užblokuota" });
+      return;
+    }
+
+    const [inserted] = await db
+      .insert(blockedDatesTable)
+      .values({ date, reason: reason || null })
+      .returning();
+
+    res.status(201).json({ date: inserted.date, reason: inserted.reason });
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.delete("/blocked-dates/:date", async (req, res) => {
+  try {
+    const dateParam = req.params.date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+      res.status(400).json({ message: "Neteisingas datos formatas" });
+      return;
+    }
+
+    const existing = await db
+      .select({ id: blockedDatesTable.id })
+      .from(blockedDatesTable)
+      .where(eq(blockedDatesTable.date, dateParam))
+      .limit(1);
+    if (existing.length === 0) {
+      res.status(404).json({ message: "Ši diena neužblokuota" });
+      return;
+    }
+
+    await db.delete(blockedDatesTable).where(eq(blockedDatesTable.date, dateParam));
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ message: "Internal server error" });

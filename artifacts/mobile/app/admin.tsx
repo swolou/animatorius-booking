@@ -14,6 +14,7 @@ import {
   FlatList,
   Alert,
   RefreshControl,
+  ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -39,6 +40,8 @@ const MONTHS_LT = [
   "Liepa", "Rugpjūtis", "Rugsėjis", "Spalis", "Lapkritis", "Gruodis",
 ];
 
+const DAY_HEADERS = ["Pr", "An", "Tr", "Kt", "Pn", "Št", "Sk"];
+
 const STATUS_LABELS: Record<string, string> = {
   pending: "Laukiama",
   confirmed: "Patvirtinta",
@@ -58,6 +61,7 @@ const STATUS_BG: Record<string, string> = {
 };
 
 type StatusFilter = "all" | "pending" | "confirmed" | "rejected";
+type AdminTab = "bookings" | "calendar";
 
 function formatDisplayDate(dateStr: string) {
   const [y, m, d] = dateStr.split("-");
@@ -68,12 +72,192 @@ function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function BlockedDatesCalendar() {
+  const queryClient = useQueryClient();
+  const now = new Date();
+  const [calYear, setCalYear] = useState(now.getFullYear());
+  const [calMonth, setCalMonth] = useState(now.getMonth() + 1);
+
+  const { data: blockedDates, isLoading } = useQuery<{ date: string; reason: string | null }[]>({
+    queryKey: ["blocked-dates", calYear, calMonth],
+    queryFn: () => apiFetch(`/blocked-dates?year=${calYear}&month=${calMonth}`),
+  });
+
+  const blockedSet = useMemo(() => {
+    if (!blockedDates) return new Set<string>();
+    return new Set(blockedDates.map((b) => b.date));
+  }, [blockedDates]);
+
+  const blockMutation = useMutation({
+    mutationFn: (date: string) =>
+      apiFetch("/blocked-dates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date }),
+      }),
+    onSuccess: () => {
+      if (Platform.OS !== "web") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      queryClient.invalidateQueries({ queryKey: ["blocked-dates"] });
+    },
+  });
+
+  const unblockMutation = useMutation({
+    mutationFn: (date: string) =>
+      apiFetch(`/blocked-dates/${date}`, { method: "DELETE" }),
+    onSuccess: () => {
+      if (Platform.OS !== "web") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+      queryClient.invalidateQueries({ queryKey: ["blocked-dates"] });
+    },
+  });
+
+  const handleToggle = (dateStr: string) => {
+    if (blockMutation.isPending || unblockMutation.isPending) return;
+    if (blockedSet.has(dateStr)) {
+      unblockMutation.mutate(dateStr);
+    } else {
+      blockMutation.mutate(dateStr);
+    }
+  };
+
+  const prevMonth = () => {
+    if (calMonth === 1) {
+      setCalMonth(12);
+      setCalYear(calYear - 1);
+    } else {
+      setCalMonth(calMonth - 1);
+    }
+  };
+
+  const nextMonth = () => {
+    if (calMonth === 12) {
+      setCalMonth(1);
+      setCalYear(calYear + 1);
+    } else {
+      setCalMonth(calMonth + 1);
+    }
+  };
+
+  const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+  const firstDayOfWeek = new Date(calYear, calMonth - 1, 1).getDay();
+  const startOffset = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
+  const todayStr = toDateStr(now);
+
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < startOffset; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  return (
+    <ScrollView style={styles.calendarContainer} contentContainerStyle={styles.calendarContent}>
+      <Text style={styles.calendarHint}>Paspauskite ant dienos, kad ją užblokuotumėte arba atblokuotumėte</Text>
+
+      <View style={styles.calendarCard}>
+        <View style={styles.calendarNav}>
+          <Pressable onPress={prevMonth} style={styles.calendarNavBtn}>
+            <Feather name="chevron-left" size={20} color={Colors.light.text} />
+          </Pressable>
+          <Text style={styles.calendarNavTitle}>
+            {MONTHS_LT[calMonth - 1]} {calYear}
+          </Text>
+          <Pressable onPress={nextMonth} style={styles.calendarNavBtn}>
+            <Feather name="chevron-right" size={20} color={Colors.light.text} />
+          </Pressable>
+        </View>
+
+        <View style={styles.calendarDayHeaders}>
+          {DAY_HEADERS.map((h) => (
+            <Text key={h} style={styles.calendarDayHeader}>{h}</Text>
+          ))}
+        </View>
+
+        {isLoading ? (
+          <ActivityIndicator color={Colors.light.tint} style={{ padding: 40 }} />
+        ) : (
+          <View style={styles.calendarGrid}>
+            {cells.map((day, i) => {
+              if (day === null) {
+                return <View key={`e-${i}`} style={styles.calendarCellEmpty} />;
+              }
+              const ds = `${calYear}-${String(calMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+              const isBlocked = blockedSet.has(ds);
+              const isToday = ds === todayStr;
+              const isPast = ds < todayStr;
+
+              return (
+                <Pressable
+                  key={ds}
+                  style={[
+                    styles.calendarCell,
+                    isBlocked && styles.calendarCellBlocked,
+                    isToday && !isBlocked && styles.calendarCellToday,
+                    isPast && !isBlocked && styles.calendarCellPast,
+                  ]}
+                  onPress={() => handleToggle(ds)}
+                >
+                  <Text style={[
+                    styles.calendarCellText,
+                    isBlocked && styles.calendarCellTextBlocked,
+                    isToday && !isBlocked && styles.calendarCellTextToday,
+                    isPast && !isBlocked && styles.calendarCellTextPast,
+                  ]}>
+                    {day}
+                  </Text>
+                  {isBlocked && (
+                    <Feather name="x" size={10} color="#fff" style={styles.blockedX} />
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      <View style={styles.legendRow}>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: "#EF4444" }]} />
+          <Text style={styles.legendText}>Užblokuota</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: Colors.light.accent }]} />
+          <Text style={styles.legendText}>Šiandien</Text>
+        </View>
+      </View>
+
+      {blockedDates && blockedDates.length > 0 && (
+        <View style={styles.blockedList}>
+          <Text style={styles.blockedListTitle}>Užblokuotos dienos šį mėnesį:</Text>
+          {blockedDates
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map((bd) => (
+              <View key={bd.date} style={styles.blockedListItem}>
+                <View style={styles.blockedListLeft}>
+                  <View style={[styles.legendDot, { backgroundColor: "#EF4444" }]} />
+                  <Text style={styles.blockedListDate}>{formatDisplayDate(bd.date)}</Text>
+                </View>
+                <Pressable
+                  style={({ pressed }) => [styles.unblockBtn, pressed && { opacity: 0.6 }]}
+                  onPress={() => unblockMutation.mutate(bd.date)}
+                >
+                  <Feather name="unlock" size={14} color={Colors.light.accent} />
+                </Pressable>
+              </View>
+            ))}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
 export default function AdminScreen() {
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
   const queryClient = useQueryClient();
 
+  const [activeTab, setActiveTab] = useState<AdminTab>("bookings");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [dateFilter, setDateFilter] = useState<string | null>(null);
 
@@ -94,6 +278,7 @@ export default function AdminScreen() {
   const { data: rawBookings, isLoading, refetch, isRefetching } = useQuery<Booking[]>({
     queryKey: ["admin-bookings", statusFilter, dateFilter],
     queryFn: () => apiFetch(`/bookings${buildQuery()}`),
+    enabled: activeTab === "bookings",
   });
 
   const bookings = useMemo(() => {
@@ -133,20 +318,6 @@ export default function AdminScreen() {
     },
   });
 
-  const handleConfirm = useCallback((booking: Booking) => {
-    Alert.alert(
-      "Patvirtinti registraciją?",
-      `${booking.clientName}\n${formatDisplayDate(booking.date)} ${booking.time}\n${booking.characterName}`,
-      [
-        { text: "Atšaukti", style: "cancel" },
-        {
-          text: "Patvirtinti",
-          onPress: () => confirmMutation.mutate(booking.id),
-        },
-      ]
-    );
-  }, [confirmMutation]);
-
   const deleteMutation = useMutation({
     mutationFn: (id: number) =>
       apiFetch(`/bookings/${id}`, { method: "DELETE" }),
@@ -161,19 +332,38 @@ export default function AdminScreen() {
     },
   });
 
+  const handleConfirm = useCallback((booking: Booking) => {
+    if (Platform.OS === "web") {
+      if (window.confirm(`Patvirtinti registraciją?\n\n${booking.clientName}\n${formatDisplayDate(booking.date)} ${booking.time}\n${booking.characterName}`)) {
+        confirmMutation.mutate(booking.id);
+      }
+    } else {
+      Alert.alert(
+        "Patvirtinti registraciją?",
+        `${booking.clientName}\n${formatDisplayDate(booking.date)} ${booking.time}\n${booking.characterName}`,
+        [
+          { text: "Atšaukti", style: "cancel" },
+          { text: "Patvirtinti", onPress: () => confirmMutation.mutate(booking.id) },
+        ]
+      );
+    }
+  }, [confirmMutation]);
+
   const handleReject = useCallback((booking: Booking) => {
-    Alert.alert(
-      "Atmesti registraciją?",
-      `${booking.clientName}\n${formatDisplayDate(booking.date)} ${booking.time}\n${booking.characterName}`,
-      [
-        { text: "Atšaukti", style: "cancel" },
-        {
-          text: "Atmesti",
-          style: "destructive",
-          onPress: () => rejectMutation.mutate(booking.id),
-        },
-      ]
-    );
+    if (Platform.OS === "web") {
+      if (window.confirm(`Atmesti registraciją?\n\n${booking.clientName}\n${formatDisplayDate(booking.date)} ${booking.time}\n${booking.characterName}`)) {
+        rejectMutation.mutate(booking.id);
+      }
+    } else {
+      Alert.alert(
+        "Atmesti registraciją?",
+        `${booking.clientName}\n${formatDisplayDate(booking.date)} ${booking.time}\n${booking.characterName}`,
+        [
+          { text: "Atšaukti", style: "cancel" },
+          { text: "Atmesti", style: "destructive", onPress: () => rejectMutation.mutate(booking.id) },
+        ]
+      );
+    }
   }, [rejectMutation]);
 
   const handleDelete = useCallback((booking: Booking) => {
@@ -188,11 +378,7 @@ export default function AdminScreen() {
         msg,
         [
           { text: "Atšaukti", style: "cancel" },
-          {
-            text: "Ištrinti",
-            style: "destructive",
-            onPress: () => deleteMutation.mutate(booking.id),
-          },
+          { text: "Ištrinti", style: "destructive", onPress: () => deleteMutation.mutate(booking.id) },
         ]
       );
     }
@@ -311,98 +497,125 @@ export default function AdminScreen() {
   ];
 
   return (
-    <View style={[styles.container, { paddingTop: topInset }]}>
+    <View style={[styles.container, { paddingTop: topInset, paddingBottom: bottomInset }]}>
       <StatusBar style="dark" />
 
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Feather name="arrow-left" size={22} color={Colors.light.text} />
         </Pressable>
-        <Text style={styles.topBarTitle}>Registracijos</Text>
+        <Text style={styles.topBarTitle}>Administravimas</Text>
         <View style={styles.backBtn} />
       </View>
 
-      <View style={styles.filterRow}>
-        {filterButtons.map((f) => (
-          <Pressable
-            key={f.key}
-            style={[
-              styles.filterBtn,
-              statusFilter === f.key && styles.filterBtnActive,
-            ]}
-            onPress={() => setStatusFilter(f.key)}
-          >
-            <Text
-              style={[
-                styles.filterBtnText,
-                statusFilter === f.key && styles.filterBtnTextActive,
-              ]}
+      <View style={styles.tabRow}>
+        <Pressable
+          style={[styles.tabBtn, activeTab === "bookings" && styles.tabBtnActive]}
+          onPress={() => setActiveTab("bookings")}
+        >
+          <Feather name="list" size={16} color={activeTab === "bookings" ? "#fff" : Colors.light.textSecondary} />
+          <Text style={[styles.tabBtnText, activeTab === "bookings" && styles.tabBtnTextActive]}>
+            Registracijos
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.tabBtn, activeTab === "calendar" && styles.tabBtnActive]}
+          onPress={() => setActiveTab("calendar")}
+        >
+          <Feather name="calendar" size={16} color={activeTab === "calendar" ? "#fff" : Colors.light.textSecondary} />
+          <Text style={[styles.tabBtnText, activeTab === "calendar" && styles.tabBtnTextActive]}>
+            Laisvos dienos
+          </Text>
+        </Pressable>
+      </View>
+
+      {activeTab === "bookings" ? (
+        <>
+          <View style={styles.filterRow}>
+            {filterButtons.map((f) => (
+              <Pressable
+                key={f.key}
+                style={[
+                  styles.filterBtn,
+                  statusFilter === f.key && styles.filterBtnActive,
+                ]}
+                onPress={() => setStatusFilter(f.key)}
+              >
+                <Text
+                  style={[
+                    styles.filterBtnText,
+                    statusFilter === f.key && styles.filterBtnTextActive,
+                  ]}
+                >
+                  {f.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={styles.dateFilterRow}>
+            <Pressable
+              style={[styles.dateFilterBtn, !dateFilter && styles.dateFilterBtnActive]}
+              onPress={() => setDateFilter(null)}
             >
-              {f.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+              <Feather name="calendar" size={14} color={!dateFilter ? "#fff" : Colors.light.textSecondary} />
+              <Text style={[styles.dateFilterText, !dateFilter && styles.dateFilterTextActive]}>
+                Visos datos
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.dateFilterBtn, dateFilter === todayStr && styles.dateFilterBtnActive]}
+              onPress={() => setDateFilter(todayStr)}
+            >
+              <Text style={[styles.dateFilterText, dateFilter === todayStr && styles.dateFilterTextActive]}>
+                Šiandien
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.dateFilterBtn, dateFilter === tomorrowStr && styles.dateFilterBtnActive]}
+              onPress={() => setDateFilter(tomorrowStr)}
+            >
+              <Text style={[styles.dateFilterText, dateFilter === tomorrowStr && styles.dateFilterTextActive]}>
+                Rytoj
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.dateFilterBtn, dateFilter === weekStr && styles.dateFilterBtnActive]}
+              onPress={() => setDateFilter(dateFilter === weekStr ? null : weekStr)}
+            >
+              <Text style={[styles.dateFilterText, dateFilter === weekStr && styles.dateFilterTextActive]}>
+                Šią savaitę
+              </Text>
+            </Pressable>
+          </View>
 
-      <View style={styles.dateFilterRow}>
-        <Pressable
-          style={[styles.dateFilterBtn, !dateFilter && styles.dateFilterBtnActive]}
-          onPress={() => setDateFilter(null)}
-        >
-          <Feather name="calendar" size={14} color={!dateFilter ? "#fff" : Colors.light.textSecondary} />
-          <Text style={[styles.dateFilterText, !dateFilter && styles.dateFilterTextActive]}>
-            Visos datos
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.dateFilterBtn, dateFilter === todayStr && styles.dateFilterBtnActive]}
-          onPress={() => setDateFilter(todayStr)}
-        >
-          <Text style={[styles.dateFilterText, dateFilter === todayStr && styles.dateFilterTextActive]}>
-            Šiandien
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.dateFilterBtn, dateFilter === tomorrowStr && styles.dateFilterBtnActive]}
-          onPress={() => setDateFilter(tomorrowStr)}
-        >
-          <Text style={[styles.dateFilterText, dateFilter === tomorrowStr && styles.dateFilterTextActive]}>
-            Rytoj
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.dateFilterBtn, dateFilter === weekStr && styles.dateFilterBtnActive]}
-          onPress={() => setDateFilter(dateFilter === weekStr ? null : weekStr)}
-        >
-          <Text style={[styles.dateFilterText, dateFilter === weekStr && styles.dateFilterTextActive]}>
-            Šią savaitę
-          </Text>
-        </Pressable>
-      </View>
-
-      {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={Colors.light.tint} size="large" />
-        </View>
-      ) : sortedBookings.length === 0 ? (
-        <View style={styles.center}>
-          <Feather name="inbox" size={48} color={Colors.light.disabled} />
-          <Text style={styles.emptyText}>Registracijų nėra</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={sortedBookings}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={renderBooking}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomInset + 20 }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={refetch}
-              tintColor={Colors.light.tint}
+          {isLoading ? (
+            <View style={styles.center}>
+              <ActivityIndicator color={Colors.light.tint} size="large" />
+            </View>
+          ) : sortedBookings.length === 0 ? (
+            <View style={styles.center}>
+              <Feather name="inbox" size={48} color={Colors.light.disabled} />
+              <Text style={styles.emptyText}>Registracijų nėra</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={sortedBookings}
+              keyExtractor={(item) => String(item.id)}
+              renderItem={renderBooking}
+              contentContainerStyle={styles.list}
+              refreshControl={
+                <RefreshControl
+                  refreshing={isRefetching}
+                  onRefresh={refetch}
+                  tintColor={Colors.light.tint}
+                />
+              }
             />
-          }
-        />
+          )}
+        </>
+      ) : (
+        <BlockedDatesCalendar />
       )}
     </View>
   );
@@ -432,6 +645,37 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontFamily: "Inter_600SemiBold",
     color: Colors.light.text,
+  },
+  tabRow: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  tabBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: Colors.light.card,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    gap: 6,
+  },
+  tabBtnActive: {
+    backgroundColor: Colors.light.tint,
+    borderColor: Colors.light.tint,
+  },
+  tabBtnText: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.textSecondary,
+  },
+  tabBtnTextActive: {
+    color: "#fff",
+    fontFamily: "Inter_600SemiBold",
   },
   filterRow: {
     flexDirection: "row",
@@ -606,5 +850,163 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
+  },
+  calendarContainer: {
+    flex: 1,
+  },
+  calendarContent: {
+    padding: 16,
+  },
+  calendarHint: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: Colors.light.textSecondary,
+    textAlign: "center",
+    marginBottom: 16,
+  },
+  calendarCard: {
+    backgroundColor: Colors.light.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    padding: 16,
+  },
+  calendarNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  calendarNavBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.light.background,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  calendarNavTitle: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.light.text,
+  },
+  calendarDayHeaders: {
+    flexDirection: "row",
+    marginBottom: 8,
+  },
+  calendarDayHeader: {
+    width: "14.28%",
+    textAlign: "center",
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.textSecondary,
+  },
+  calendarGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  calendarCellEmpty: {
+    width: "14.28%",
+    aspectRatio: 1,
+  },
+  calendarCell: {
+    width: "14.28%",
+    aspectRatio: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  calendarCellBlocked: {
+    backgroundColor: "#EF4444",
+    borderRadius: 20,
+  },
+  calendarCellToday: {
+    backgroundColor: Colors.light.accent + "30",
+    borderRadius: 20,
+  },
+  calendarCellPast: {
+    opacity: 0.35,
+  },
+  calendarCellText: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.text,
+  },
+  calendarCellTextBlocked: {
+    color: "#fff",
+    fontFamily: "Inter_700Bold",
+  },
+  calendarCellTextToday: {
+    color: Colors.light.accent,
+    fontFamily: "Inter_700Bold",
+  },
+  calendarCellTextPast: {
+    color: Colors.light.textSecondary,
+  },
+  blockedX: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+  },
+  legendRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 24,
+    marginTop: 16,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  legendText: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: Colors.light.textSecondary,
+  },
+  blockedList: {
+    marginTop: 20,
+    backgroundColor: Colors.light.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    padding: 16,
+  },
+  blockedListTitle: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.light.text,
+    marginBottom: 12,
+  },
+  blockedListItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.light.border,
+  },
+  blockedListLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  blockedListDate: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.text,
+  },
+  unblockBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Colors.light.accent + "20",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

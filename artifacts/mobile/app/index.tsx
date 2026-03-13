@@ -51,6 +51,7 @@ type BookedDate = {
   date: string;
   totalSlots: number;
   bookedSlots: number;
+  blocked?: boolean;
 };
 
 const DAYS_LT = ["Pr", "An", "Tr", "Kt", "Pn", "Št", "Sk"];
@@ -329,7 +330,9 @@ export default function HomeScreen() {
                 const isSelected = dateStr === selectedDate;
                 const isToday = dateStr === today;
                 const booked = bookedDateMap[dateStr];
+                const isBlocked = booked?.blocked === true;
                 const fullyBooked = booked && booked.bookedSlots >= booked.totalSlots;
+                const isDisabled = isPast || !!fullyBooked || isBlocked;
 
                 return (
                   <Pressable
@@ -339,10 +342,10 @@ export default function HomeScreen() {
                       isToday && styles.calendarCellToday,
                       isSelected && styles.calendarCellSelected,
                       isPast && styles.calendarCellPast,
-                      fullyBooked && !isPast && styles.calendarCellFull,
+                      (fullyBooked || isBlocked) && !isPast && styles.calendarCellFull,
                     ]}
-                    onPress={() => !isPast && !fullyBooked && handleDateSelect(day)}
-                    disabled={isPast || !!fullyBooked}
+                    onPress={() => !isDisabled && handleDateSelect(day)}
+                    disabled={isDisabled}
                   >
                     <Text
                       style={[
@@ -350,12 +353,12 @@ export default function HomeScreen() {
                         isToday && styles.calendarDayToday,
                         isSelected && styles.calendarDaySelected,
                         isPast && styles.calendarDayPast,
-                        fullyBooked && !isPast && styles.calendarDayFull,
+                        (fullyBooked || isBlocked) && !isPast && styles.calendarDayFull,
                       ]}
                     >
                       {day}
                     </Text>
-                    {booked && !isPast && (
+                    {booked && !isPast && !isBlocked && (
                       <View style={[
                         styles.bookingDot,
                         fullyBooked ? styles.bookingDotFull : styles.bookingDotPartial,
