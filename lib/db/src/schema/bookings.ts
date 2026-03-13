@@ -11,7 +11,7 @@ export const bookingsTable = pgTable("bookings", {
   characterId: integer("character_id").references(() => charactersTable.id).notNull(),
   clientName: text("client_name").notNull(),
   clientPhone: text("client_phone").notNull(),
-  clientEmail: text("client_email"),
+  clientEmail: text("client_email").notNull(),
   clientAddress: text("client_address").notNull(),
   status: text("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

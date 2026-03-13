@@ -43,7 +43,7 @@ export interface CreateBookingBody {
   characterId: number;
   clientName: string;
   clientPhone: string;
-  clientEmail?: string;
+  clientEmail: string;
   clientAddress: string;
 }
 
@@ -63,7 +63,7 @@ export interface Booking {
   characterName: string;
   clientName: string;
   clientPhone: string;
-  clientEmail?: string | null;
+  clientEmail: string;
   clientAddress: string;
   status: BookingStatus;
   createdAt: string;

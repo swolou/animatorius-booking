@@ -13,6 +13,6 @@ export interface CreateBookingBody {
   characterId: number;
   clientName: string;
   clientPhone: string;
-  clientEmail?: string;
+  clientEmail: string;
   clientAddress: string;
 }

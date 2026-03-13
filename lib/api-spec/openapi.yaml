@@ -425,6 +425,7 @@ components:
         - characterId
         - clientName
         - clientPhone
+        - clientEmail
         - clientAddress
 
     Booking:
@@ -447,7 +448,6 @@ components:
           type: string
         clientEmail:
           type: string
-          nullable: true
         clientAddress:
           type: string
         status:
@@ -464,6 +464,7 @@ components:
         - characterName
         - clientName
         - clientPhone
+        - clientEmail
         - clientAddress
         - status
         - createdAt

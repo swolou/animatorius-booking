@@ -55,7 +55,7 @@ export default function BookingScreen() {
           characterId: parseInt(params.characterId || "0"),
           clientName: name.trim(),
           clientPhone: phone.trim(),
-          clientEmail: email.trim() || undefined,
+          clientEmail: email.trim(),
           clientAddress: address.trim(),
         }),
       });
@@ -87,7 +87,7 @@ export default function BookingScreen() {
     return `${MONTHS_LT[parseInt(m) - 1]} ${parseInt(d)}, ${y}`;
   };
 
-  const isValid = name.trim().length >= 2 && phone.trim().length >= 6 && address.trim().length >= 5;
+  const isValid = name.trim().length >= 2 && phone.trim().length >= 6 && address.trim().length >= 5 && email.trim().includes("@");
 
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>
@@ -186,7 +186,7 @@ export default function BookingScreen() {
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>El. paštas (neprivaloma)</Text>
+          <Text style={styles.inputLabel}>El. paštas *</Text>
           <View style={styles.inputContainer}>
             <Feather name="mail" size={18} color={Colors.light.textSecondary} />
             <TextInput

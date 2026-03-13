@@ -9,7 +9,7 @@ interface BookingInput {
   characterId: number;
   clientName: string;
   clientPhone: string;
-  clientEmail?: string;
+  clientEmail: string;
   clientAddress: string;
 }
 
@@ -20,6 +20,7 @@ function parseBookingBody(body: Record<string, unknown>): BookingInput | null {
     typeof body.characterId !== "number" ||
     typeof body.clientName !== "string" ||
     typeof body.clientPhone !== "string" ||
+    typeof body.clientEmail !== "string" ||
     typeof body.clientAddress !== "string"
   ) {
     return null;
@@ -30,7 +31,7 @@ function parseBookingBody(body: Record<string, unknown>): BookingInput | null {
     characterId: body.characterId,
     clientName: body.clientName,
     clientPhone: body.clientPhone,
-    clientEmail: typeof body.clientEmail === "string" ? body.clientEmail : undefined,
+    clientEmail: body.clientEmail,
     clientAddress: body.clientAddress,
   };
 }
@@ -98,10 +99,15 @@ router.post("/bookings", async (req, res) => {
   try {
     const bookingInput = parseBookingBody(req.body);
     if (!bookingInput) {
-      res.status(400).json({ message: "Privalomi laukai: date, time, characterId, clientName, clientPhone, clientAddress" });
+      res.status(400).json({ message: "Privalomi laukai: date, time, characterId, clientName, clientPhone, clientEmail, clientAddress" });
       return;
     }
     const { date, time, characterId, clientName, clientPhone, clientEmail, clientAddress } = bookingInput;
+
+    if (!clientEmail.trim().includes("@")) {
+      res.status(400).json({ message: "Neteisingas el. pašto adresas" });
+      return;
+    }
 
     if (clientAddress.trim().length < 5) {
       res.status(400).json({ message: "Adresas per trumpas (min. 5 simboliai)" });
