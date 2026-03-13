@@ -1,0 +1,183 @@
+import { Router, type IRouter } from "express";
+import { eq, and, sql } from "drizzle-orm";
+import { db, bookingsTable, charactersTable } from "@workspace/db";
+import {
+  CreateBookingBody,
+  GetAvailableSlotsQueryParams,
+  GetBookedDatesQueryParams,
+} from "@workspace/api-zod";
+
+const AVAILABLE_TIMES = [
+  "09:00", "10:00", "11:00", "12:00", "13:00",
+  "14:00", "15:00", "16:00", "17:00", "18:00",
+];
+
+const router: IRouter = Router();
+
+router.get("/available-slots", async (req, res) => {
+  try {
+    const dateParam = req.query.date as string;
+    if (!dateParam) {
+      res.status(400).json({ message: "date parameter is required" });
+      return;
+    }
+
+    const existingBookings = await db
+      .select()
+      .from(bookingsTable)
+      .where(eq(bookingsTable.date, dateParam));
+
+    const bookedTimes = new Set(existingBookings.map((b) => b.time));
+
+    const slots = AVAILABLE_TIMES.map((time) => ({
+      time,
+      available: !bookedTimes.has(time),
+      bookingId: existingBookings.find((b) => b.time === time)?.id ?? null,
+    }));
+
+    res.json(slots);
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.post("/bookings", async (req, res) => {
+  try {
+    const { date, time, characterId, clientName, clientPhone, clientEmail } = req.body;
+
+    if (!date || !time || !characterId || !clientName || !clientPhone) {
+      res.status(400).json({ message: "Privalomi laukai: date, time, characterId, clientName, clientPhone" });
+      return;
+    }
+
+    if (!AVAILABLE_TIMES.includes(time)) {
+      res.status(400).json({ message: "Netinkamas laiko tarpsnis" });
+      return;
+    }
+
+    const [existingBooking] = await db
+      .select()
+      .from(bookingsTable)
+      .where(and(eq(bookingsTable.date, date), eq(bookingsTable.time, time)));
+
+    if (existingBooking) {
+      res.status(409).json({ message: "Šis laikas jau užimtas" });
+      return;
+    }
+
+    const [character] = await db
+      .select()
+      .from(charactersTable)
+      .where(eq(charactersTable.id, Number(characterId)));
+
+    if (!character) {
+      res.status(404).json({ message: "Personažas nerastas" });
+      return;
+    }
+
+    const [booking] = await db
+      .insert(bookingsTable)
+      .values({
+        date,
+        time,
+        characterId: Number(characterId),
+        clientName,
+        clientPhone,
+        clientEmail: clientEmail || null,
+      })
+      .returning();
+
+    res.status(201).json({
+      id: booking.id,
+      date: booking.date,
+      time: booking.time,
+      characterId: booking.characterId,
+      characterName: character.name,
+      clientName: booking.clientName,
+      clientPhone: booking.clientPhone,
+      clientEmail: booking.clientEmail,
+      createdAt: booking.createdAt.toISOString(),
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.get("/bookings", async (req, res) => {
+  try {
+    const date = req.query.date as string | undefined;
+
+    let query = db
+      .select({
+        id: bookingsTable.id,
+        date: bookingsTable.date,
+        time: bookingsTable.time,
+        characterId: bookingsTable.characterId,
+        characterName: charactersTable.name,
+        clientName: bookingsTable.clientName,
+        clientPhone: bookingsTable.clientPhone,
+        clientEmail: bookingsTable.clientEmail,
+        createdAt: bookingsTable.createdAt,
+      })
+      .from(bookingsTable)
+      .innerJoin(charactersTable, eq(bookingsTable.characterId, charactersTable.id));
+
+    if (date) {
+      query = query.where(eq(bookingsTable.date, date)) as typeof query;
+    }
+
+    const bookings = await query;
+
+    res.json(
+      bookings.map((b) => ({
+        ...b,
+        createdAt: b.createdAt.toISOString(),
+      }))
+    );
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.get("/booked-dates", async (req, res) => {
+  try {
+    const year = req.query.year as string;
+    const month = req.query.month as string;
+
+    if (!year || !month) {
+      res.status(400).json({ message: "year and month parameters are required" });
+      return;
+    }
+
+    const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+    const endMonth = Number(month) === 12 ? 1 : Number(month) + 1;
+    const endYear = Number(month) === 12 ? Number(year) + 1 : Number(year);
+    const endDate = `${endYear}-${String(endMonth).padStart(2, "0")}-01`;
+
+    const results = await db
+      .select({
+        date: bookingsTable.date,
+        bookedSlots: sql<number>`count(*)::int`,
+      })
+      .from(bookingsTable)
+      .where(
+        and(
+          sql`${bookingsTable.date} >= ${startDate}`,
+          sql`${bookingsTable.date} < ${endDate}`
+        )
+      )
+      .groupBy(bookingsTable.date);
+
+    res.json(
+      results.map((r) => ({
+        date: r.date,
+        totalSlots: AVAILABLE_TIMES.length,
+        bookedSlots: r.bookedSlots,
+      }))
+    );
+  } catch (error) {
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+export default router;

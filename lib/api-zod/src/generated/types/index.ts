@@ -6,4 +6,16 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./bookedDate";
+export * from "./booking";
+export * from "./character";
+export * from "./createBookingBody";
+export * from "./createCharacterBody";
+export * from "./errorResponse";
+export * from "./getAvailableSlotsParams";
+export * from "./getBookedDatesParams";
 export * from "./healthStatus";
+export * from "./listBookingsParams";
+export * from "./requestUploadUrlBody";
+export * from "./requestUploadUrlResponse";
+export * from "./timeSlot";

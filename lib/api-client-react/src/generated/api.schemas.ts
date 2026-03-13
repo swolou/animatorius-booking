@@ -8,3 +8,90 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface Character {
+  id: number;
+  name: string;
+  description: string;
+  photoUrls: string[];
+  createdAt: string;
+}
+
+export interface CreateCharacterBody {
+  name: string;
+  description: string;
+  photoUrls?: string[];
+}
+
+export interface TimeSlot {
+  /** Time in HH:MM format */
+  time: string;
+  available: boolean;
+  bookingId?: number | null;
+}
+
+export interface CreateBookingBody {
+  date: string;
+  /** Time in HH:MM format */
+  time: string;
+  characterId: number;
+  clientName: string;
+  clientPhone: string;
+  clientEmail?: string;
+}
+
+export interface Booking {
+  id: number;
+  date: string;
+  time: string;
+  characterId: number;
+  characterName: string;
+  clientName: string;
+  clientPhone: string;
+  clientEmail?: string | null;
+  createdAt: string;
+}
+
+export interface BookedDate {
+  date: string;
+  totalSlots: number;
+  bookedSlots: number;
+}
+
+export interface ErrorResponse {
+  message: string;
+}
+
+export interface RequestUploadUrlBody {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export interface RequestUploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+}
+
+export type GetAvailableSlotsParams = {
+  /**
+   * Date in YYYY-MM-DD format
+   */
+  date: string;
+  /**
+   * Optional character ID to filter slots
+   */
+  characterId?: number;
+};
+
+export type ListBookingsParams = {
+  /**
+   * Filter by date (YYYY-MM-DD)
+   */
+  date?: string;
+};
+
+export type GetBookedDatesParams = {
+  year: number;
+  month: number;
+};

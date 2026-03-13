@@ -14,3 +14,126 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns a list of all available characters
+ * @summary List all characters
+ */
+export const ListCharactersResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string(),
+  photoUrls: zod.array(zod.string()),
+  createdAt: zod.date(),
+});
+export const ListCharactersResponse = zod.array(ListCharactersResponseItem);
+
+/**
+ * Creates a new character (admin)
+ * @summary Create a new character
+ */
+export const CreateCharacterBody = zod.object({
+  name: zod.string(),
+  description: zod.string(),
+  photoUrls: zod.array(zod.string()).optional(),
+});
+
+/**
+ * @summary Get a character by ID
+ */
+export const GetCharacterParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetCharacterResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string(),
+  photoUrls: zod.array(zod.string()),
+  createdAt: zod.date(),
+});
+
+/**
+ * Returns available and booked time slots for a given date
+ * @summary Get available time slots for a date
+ */
+export const GetAvailableSlotsQueryParams = zod.object({
+  date: zod.date().describe("Date in YYYY-MM-DD format"),
+  characterId: zod.coerce
+    .number()
+    .optional()
+    .describe("Optional character ID to filter slots"),
+});
+
+export const GetAvailableSlotsResponseItem = zod.object({
+  time: zod.string().describe("Time in HH:MM format"),
+  available: zod.boolean(),
+  bookingId: zod.number().nullish(),
+});
+export const GetAvailableSlotsResponse = zod.array(
+  GetAvailableSlotsResponseItem,
+);
+
+/**
+ * Creates a booking for a specific date, time, and character
+ * @summary Create a new booking
+ */
+export const CreateBookingBody = zod.object({
+  date: zod.date(),
+  time: zod.string().describe("Time in HH:MM format"),
+  characterId: zod.number(),
+  clientName: zod.string(),
+  clientPhone: zod.string(),
+  clientEmail: zod.string().optional(),
+});
+
+/**
+ * Returns bookings, optionally filtered by date
+ * @summary List bookings
+ */
+export const ListBookingsQueryParams = zod.object({
+  date: zod.date().optional().describe("Filter by date (YYYY-MM-DD)"),
+});
+
+export const ListBookingsResponseItem = zod.object({
+  id: zod.number(),
+  date: zod.date(),
+  time: zod.string(),
+  characterId: zod.number(),
+  characterName: zod.string(),
+  clientName: zod.string(),
+  clientPhone: zod.string(),
+  clientEmail: zod.string().nullish(),
+  createdAt: zod.date(),
+});
+export const ListBookingsResponse = zod.array(ListBookingsResponseItem);
+
+/**
+ * Returns a list of dates that have at least one booking in a given month
+ * @summary Get dates that have bookings
+ */
+export const GetBookedDatesQueryParams = zod.object({
+  year: zod.coerce.number(),
+  month: zod.coerce.number(),
+});
+
+export const GetBookedDatesResponseItem = zod.object({
+  date: zod.date(),
+  totalSlots: zod.number(),
+  bookedSlots: zod.number(),
+});
+export const GetBookedDatesResponse = zod.array(GetBookedDatesResponseItem);
+
+/**
+ * @summary Request a presigned upload URL
+ */
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string(),
+  size: zod.number(),
+  contentType: zod.string(),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string(),
+  objectPath: zod.string(),
+});
