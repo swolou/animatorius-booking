@@ -1,9 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -14,6 +15,7 @@ import {
   ActivityIndicator,
   Platform,
   ScrollView,
+  Animated,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,6 +27,26 @@ const MONTHS_LT = [
   "Sausis", "Vasaris", "Kovas", "Balandis", "Gegužė", "Birželis",
   "Liepa", "Rugpjūtis", "Rugsėjis", "Spalis", "Lapkritis", "Gruodis",
 ];
+
+function BouncePress({ children, onPress, style, disabled }: {
+  children: React.ReactNode;
+  onPress?: () => void;
+  style?: any;
+  disabled?: boolean;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const handlePressIn = () => {
+    Animated.spring(scale, { toValue: 0.92, useNativeDriver: true, speed: 50, bounciness: 4 }).start();
+  };
+  const handlePressOut = () => {
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 14 }).start();
+  };
+  return (
+    <Pressable onPress={onPress} onPressIn={handlePressIn} onPressOut={handlePressOut} disabled={disabled}>
+      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
 
 export default function BookingScreen() {
   const insets = useSafeAreaInsets();
@@ -204,23 +226,23 @@ export default function BookingScreen() {
           )}
         </View>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.submitButton,
-            !isValid && styles.submitButtonDisabled,
-            pressed && isValid && styles.submitButtonPressed,
-          ]}
+        <BouncePress
           onPress={() => isValid && !mutation.isPending && mutation.mutate()}
           disabled={!isValid || mutation.isPending}
         >
-          {mutation.isPending ? (
-            <ActivityIndicator color={Colors.light.backgroundWhite} />
-          ) : (
-            <>
+          <LinearGradient
+            colors={isValid ? [Colors.light.tint, Colors.light.funPurple] : [Colors.light.disabled, Colors.light.disabled]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.submitButton}
+          >
+            {mutation.isPending ? (
+              <ActivityIndicator color={Colors.light.backgroundWhite} />
+            ) : (
               <Text style={styles.submitButtonText}>🎉 Patvirtinti registraciją</Text>
-            </>
-          )}
-        </Pressable>
+            )}
+          </LinearGradient>
+        </BouncePress>
       </KeyboardAwareScrollView>
     </View>
   );
@@ -343,7 +365,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   submitButton: {
-    backgroundColor: Colors.light.tint,
     borderRadius: 20,
     paddingVertical: 18,
     flexDirection: "row",
@@ -356,14 +377,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 6,
-  },
-  submitButtonDisabled: {
-    backgroundColor: Colors.light.disabled,
-    shadowOpacity: 0,
-  },
-  submitButtonPressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.95 }],
   },
   submitButtonText: {
     fontSize: 17,

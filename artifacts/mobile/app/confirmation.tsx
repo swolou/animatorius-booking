@@ -1,13 +1,14 @@
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Pressable,
   Platform,
+  Animated,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,46 +19,30 @@ const MONTHS_LT = [
   "Liepa", "Rugpjūtis", "Rugsėjis", "Spalis", "Lapkritis", "Gruodis",
 ];
 
-const CONFETTI_COLORS = [
-  Colors.light.tint,
-  Colors.light.funPurple,
-  Colors.light.funYellow,
-  Colors.light.funGreen,
-  Colors.light.funBlue,
-  Colors.light.funPink,
-  Colors.light.funOrange,
+const CONFETTI = [
+  { color: Colors.light.tint, size: 12, top: 30, left: 40 },
+  { color: Colors.light.funPurple, size: 8, top: 60, left: 300 },
+  { color: Colors.light.funYellow, size: 16, top: 80, left: 90 },
+  { color: Colors.light.funGreen, size: 10, top: 45, left: 250 },
+  { color: Colors.light.funBlue, size: 14, top: 100, left: 200 },
+  { color: Colors.light.funPink, size: 9, top: 120, left: 60 },
+  { color: Colors.light.funOrange, size: 11, top: 90, left: 330 },
 ];
 
-function ConfettiDot({ color, size, top, left }: { color: string; size: number; top: number; left: string }) {
+function PulsingEmoji() {
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 1.15, duration: 800, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1, duration: 800, useNativeDriver: true }),
+      ])
+    ).start();
+  }, [scale]);
   return (
-    <View
-      style={{
-        position: "absolute",
-        top,
-        left: left as unknown as number,
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: color,
-        opacity: 0.6,
-      }}
-    />
-  );
-}
-
-function ConfettiStar({ top, left, size }: { top: number; left: string; size: number }) {
-  return (
-    <Text
-      style={{
-        position: "absolute",
-        top,
-        left: left as unknown as number,
-        fontSize: size,
-        opacity: 0.5,
-      }}
-    >
-      ✨
-    </Text>
+    <Animated.Text style={[styles.celebrationEmoji, { transform: [{ scale }] }]}>
+      🎊
+    </Animated.Text>
   );
 }
 
@@ -83,19 +68,24 @@ export default function ConfirmationScreen() {
     <View style={[styles.container, { paddingTop: topInset, paddingBottom: bottomInset + 20 }]}>
       <StatusBar style="dark" />
 
-      <ConfettiDot color={CONFETTI_COLORS[0]} size={12} top={30} left="10%" />
-      <ConfettiDot color={CONFETTI_COLORS[1]} size={8} top={60} left="85%" />
-      <ConfettiDot color={CONFETTI_COLORS[2]} size={16} top={80} left="25%" />
-      <ConfettiDot color={CONFETTI_COLORS[3]} size={10} top={45} left="70%" />
-      <ConfettiDot color={CONFETTI_COLORS[4]} size={14} top={100} left="55%" />
-      <ConfettiDot color={CONFETTI_COLORS[5]} size={9} top={120} left="15%" />
-      <ConfettiDot color={CONFETTI_COLORS[6]} size={11} top={90} left="90%" />
-      <ConfettiStar top={50} left="5%" size={18} />
-      <ConfettiStar top={70} left="80%" size={22} />
-      <ConfettiStar top={110} left="45%" size={16} />
+      {CONFETTI.map((c, i) => (
+        <View
+          key={i}
+          style={{
+            position: "absolute",
+            top: c.top,
+            left: c.left,
+            width: c.size,
+            height: c.size,
+            borderRadius: c.size / 2,
+            backgroundColor: c.color,
+            opacity: 0.5,
+          }}
+        />
+      ))}
 
       <View style={styles.content}>
-        <Text style={styles.celebrationEmoji}>🎊</Text>
+        <PulsingEmoji />
 
         <Text style={styles.title}>🥳 Registracija sėkminga!</Text>
         <Text style={styles.subtitle}>
@@ -103,11 +93,16 @@ export default function ConfirmationScreen() {
         </Text>
 
         <View style={styles.detailsCard}>
-          <View style={styles.rainbowBorder} />
+          <LinearGradient
+            colors={[Colors.light.tint, Colors.light.funOrange, Colors.light.funYellow, Colors.light.funGreen, Colors.light.funBlue, Colors.light.funPurple]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.rainbowBorder}
+          />
           <View style={styles.detailsInner}>
             <View style={styles.detailRow}>
               <View style={[styles.detailIconCircle, { backgroundColor: "#FFF0F0" }]}>
-                <Text style={{ fontSize: 18 }}>🎭</Text>
+                <Text style={styles.detailEmoji}>🎭</Text>
               </View>
               <View>
                 <Text style={styles.detailLabel}>Personažas</Text>
@@ -117,7 +112,7 @@ export default function ConfirmationScreen() {
             <View style={styles.detailDivider} />
             <View style={styles.detailRow}>
               <View style={[styles.detailIconCircle, { backgroundColor: "#F0F0FF" }]}>
-                <Text style={{ fontSize: 18 }}>📅</Text>
+                <Text style={styles.detailEmoji}>📅</Text>
               </View>
               <View>
                 <Text style={styles.detailLabel}>Data</Text>
@@ -129,7 +124,7 @@ export default function ConfirmationScreen() {
             <View style={styles.detailDivider} />
             <View style={styles.detailRow}>
               <View style={[styles.detailIconCircle, { backgroundColor: "#F0FFF4" }]}>
-                <Text style={{ fontSize: 18 }}>⏰</Text>
+                <Text style={styles.detailEmoji}>⏰</Text>
               </View>
               <View>
                 <Text style={styles.detailLabel}>Laikas</Text>
@@ -139,7 +134,7 @@ export default function ConfirmationScreen() {
             <View style={styles.detailDivider} />
             <View style={styles.detailRow}>
               <View style={[styles.detailIconCircle, { backgroundColor: "#FFF8F0" }]}>
-                <Text style={{ fontSize: 18 }}>📍</Text>
+                <Text style={styles.detailEmoji}>📍</Text>
               </View>
               <View>
                 <Text style={styles.detailLabel}>Adresas</Text>
@@ -205,8 +200,6 @@ const styles = StyleSheet.create({
   },
   rainbowBorder: {
     height: 5,
-    backgroundColor: Colors.light.tint,
-    backgroundImage: `linear-gradient(90deg, ${Colors.light.tint}, ${Colors.light.funOrange}, ${Colors.light.funYellow}, ${Colors.light.funGreen}, ${Colors.light.funBlue}, ${Colors.light.funPurple})`,
   },
   detailsInner: {
     backgroundColor: Colors.light.card,
@@ -223,6 +216,9 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
+  },
+  detailEmoji: {
+    fontSize: 18,
   },
   detailLabel: {
     fontSize: 12,

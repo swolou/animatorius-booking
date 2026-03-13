@@ -1,8 +1,9 @@
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -15,6 +16,7 @@ import {
   Modal,
   FlatList,
   Dimensions,
+  Animated,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -57,6 +59,26 @@ const MONTHS_LT = [
 ];
 
 const screenWidth = Dimensions.get("window").width;
+
+function BouncePress({ children, onPress, style, disabled }: {
+  children: React.ReactNode;
+  onPress?: () => void;
+  style?: any;
+  disabled?: boolean;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const handlePressIn = () => {
+    Animated.spring(scale, { toValue: 0.92, useNativeDriver: true, speed: 50, bounciness: 4 }).start();
+  };
+  const handlePressOut = () => {
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 14 }).start();
+  };
+  return (
+    <Pressable onPress={onPress} onPressIn={handlePressIn} onPressOut={handlePressOut} disabled={disabled}>
+      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -171,15 +193,21 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Pressable
-          style={styles.header}
           onLongPress={() => router.push("/admin")}
           delayLongPress={800}
         >
-          <View style={styles.headerRow}>
-            <Text style={styles.headerTitle}>🎉 Registracija</Text>
-            <Text style={styles.headerStars}>✨</Text>
-          </View>
-          <Text style={styles.headerSubtitle}>Pasirinkite personažą, dieną ir laiką 🎈</Text>
+          <LinearGradient
+            colors={[Colors.light.tint, "#FF8E8E"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.header}
+          >
+            <View style={styles.headerRow}>
+              <Text style={styles.headerTitle}>🎉 Registracija</Text>
+              <Text style={styles.headerStars}>✨</Text>
+            </View>
+            <Text style={styles.headerSubtitle}>Pasirinkite personažą, dieną ir laiką 🎈</Text>
+          </LinearGradient>
         </Pressable>
 
         <View style={styles.section}>
@@ -193,7 +221,7 @@ export default function HomeScreen() {
               contentContainerStyle={styles.charactersRow}
             >
               {characters?.map((char) => (
-                <Pressable
+                <BouncePress
                   key={char.id}
                   style={[
                     styles.characterCard,
@@ -239,7 +267,7 @@ export default function HomeScreen() {
                       <Feather name="image" size={14} color={Colors.light.accent} />
                     </Pressable>
                   )}
-                </Pressable>
+                </BouncePress>
               ))}
             </ScrollView>
           )}
@@ -343,7 +371,7 @@ export default function HomeScreen() {
             ) : (
               <View style={styles.timeSlotsGrid}>
                 {slots?.map((slot) => (
-                  <Pressable
+                  <BouncePress
                     key={slot.time}
                     style={[
                       styles.timeSlot,
@@ -365,7 +393,7 @@ export default function HomeScreen() {
                     {!slot.available && (
                       <Text style={styles.timeSlotLabel}>Užimta</Text>
                     )}
-                  </Pressable>
+                  </BouncePress>
                 ))}
               </View>
             )}
@@ -380,15 +408,18 @@ export default function HomeScreen() {
               {selectedCharacter.name} — {formatDisplayDate(selectedDate)} {selectedTime}
             </Text>
           </View>
-          <Pressable
-            style={({ pressed }) => [
-              styles.bookButton,
-              pressed && styles.bookButtonPressed,
-            ]}
+          <BouncePress
             onPress={handleBooking}
           >
-            <Text style={styles.bookButtonText}>🎪 Registruotis</Text>
-          </Pressable>
+            <LinearGradient
+              colors={[Colors.light.tint, Colors.light.funPurple]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.bookButton}
+            >
+              <Text style={styles.bookButtonText}>🎪 Registruotis</Text>
+            </LinearGradient>
+          </BouncePress>
         </View>
       )}
 
@@ -512,7 +543,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 10,
     elevation: 6,
-    transform: [{ scale: 1.05 }],
   },
   characterAvatar: {
     width: 64,
@@ -624,7 +654,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   calendarCell: {
-    width: `${100 / 7}%` as unknown as number,
+    width: "14.28%",
     aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -634,7 +664,6 @@ const styles = StyleSheet.create({
   calendarCellSelected: {
     backgroundColor: Colors.light.funPurple,
     borderRadius: 20,
-    transform: [{ scale: 1.15 }],
   },
   calendarCellPast: {
     opacity: 0.3,
@@ -702,7 +731,6 @@ const styles = StyleSheet.create({
   timeSlotSelected: {
     backgroundColor: Colors.light.accent,
     borderColor: Colors.light.accent,
-    transform: [{ scale: 1.05 }],
     shadowColor: Colors.light.accent,
     shadowOpacity: 0.2,
   },
@@ -748,7 +776,6 @@ const styles = StyleSheet.create({
     color: Colors.light.textSecondary,
   },
   bookButton: {
-    backgroundColor: Colors.light.tint,
     borderRadius: 20,
     paddingVertical: 18,
     flexDirection: "row",
@@ -760,10 +787,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 6,
-  },
-  bookButtonPressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.95 }],
   },
   bookButtonText: {
     fontSize: 18,
