@@ -18,6 +18,7 @@ import {
   Dimensions,
   Animated,
 } from "react-native";
+import { LongPressGestureHandler, State } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Colors from "@/constants/colors";
@@ -192,23 +193,29 @@ export default function HomeScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomInset + (canBook ? 100 : 20) }]}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onLongPress={() => router.push("/admin")}
-          delayLongPress={800}
+        <LongPressGestureHandler
+          minDurationMs={800}
+          onHandlerStateChange={(e) => {
+            if (e.nativeEvent.state === State.ACTIVE) {
+              router.push("/admin");
+            }
+          }}
         >
-          <LinearGradient
-            colors={[Colors.light.tint, "#FF8E8E"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.header}
-          >
-            <View style={styles.headerRow}>
-              <Text style={styles.headerTitle}>🎉 Registracija</Text>
-              <Text style={styles.headerStars}>✨</Text>
-            </View>
-            <Text style={styles.headerSubtitle}>Pasirinkite personažą, dieną ir laiką 🎈</Text>
-          </LinearGradient>
-        </Pressable>
+          <View>
+            <LinearGradient
+              colors={[Colors.light.tint, "#FF8E8E"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.header}
+            >
+              <View style={styles.headerRow}>
+                <Text style={styles.headerTitle}>🎉 Registracija</Text>
+                <Text style={styles.headerStars}>✨</Text>
+              </View>
+              <Text style={styles.headerSubtitle}>Pasirinkite personažą, dieną ir laiką 🎈</Text>
+            </LinearGradient>
+          </View>
+        </LongPressGestureHandler>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>🎭 Personažai</Text>
