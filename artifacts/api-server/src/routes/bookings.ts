@@ -460,7 +460,7 @@ router.delete("/bookings/:id", async (req, res) => {
       return;
     }
     await db.delete(bookingsTable).where(eq(bookingsTable.id, id));
-    res.status(204).send();
+    res.json({ success: true });
   } catch (error) {
     res.status(500).json({ message: "Internal server error" });
   }

@@ -292,8 +292,15 @@ paths:
           schema:
             type: integer
       responses:
-        "204":
+        "200":
           description: Booking deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
         "404":
           description: Booking not found
           content:
