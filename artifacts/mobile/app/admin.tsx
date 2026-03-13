@@ -64,6 +64,10 @@ function formatDisplayDate(dateStr: string) {
   return `${MONTHS_LT[parseInt(m) - 1]} ${parseInt(d)}, ${y}`;
 }
 
+function toDateStr(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export default function AdminScreen() {
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
@@ -71,13 +75,35 @@ export default function AdminScreen() {
   const queryClient = useQueryClient();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [dateFilter, setDateFilter] = useState<string | null>(null);
 
-  const statusParam = statusFilter === "all" ? "" : `?status=${statusFilter}`;
+  const now = new Date();
+  const todayStr = toDateStr(now);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowStr = toDateStr(tomorrow);
+  const weekStr = "__week__";
 
-  const { data: bookings, isLoading, refetch, isRefetching } = useQuery<Booking[]>({
-    queryKey: ["admin-bookings", statusFilter],
-    queryFn: () => apiFetch(`/bookings${statusParam}`),
+  const buildQuery = () => {
+    const params: string[] = [];
+    if (statusFilter !== "all") params.push(`status=${statusFilter}`);
+    if (dateFilter && dateFilter !== weekStr) params.push(`date=${dateFilter}`);
+    return params.length > 0 ? `?${params.join("&")}` : "";
+  };
+
+  const { data: rawBookings, isLoading, refetch, isRefetching } = useQuery<Booking[]>({
+    queryKey: ["admin-bookings", statusFilter, dateFilter],
+    queryFn: () => apiFetch(`/bookings${buildQuery()}`),
   });
+
+  const bookings = useMemo(() => {
+    if (!rawBookings) return undefined;
+    if (dateFilter !== weekStr) return rawBookings;
+    const endOfWeek = new Date(now);
+    endOfWeek.setDate(endOfWeek.getDate() + 7);
+    const endStr = toDateStr(endOfWeek);
+    return rawBookings.filter((b) => b.date >= todayStr && b.date <= endStr);
+  }, [rawBookings, dateFilter, todayStr]);
 
   const confirmMutation = useMutation({
     mutationFn: (id: number) =>
@@ -270,6 +296,42 @@ export default function AdminScreen() {
         ))}
       </View>
 
+      <View style={styles.dateFilterRow}>
+        <Pressable
+          style={[styles.dateFilterBtn, !dateFilter && styles.dateFilterBtnActive]}
+          onPress={() => setDateFilter(null)}
+        >
+          <Feather name="calendar" size={14} color={!dateFilter ? "#fff" : Colors.light.textSecondary} />
+          <Text style={[styles.dateFilterText, !dateFilter && styles.dateFilterTextActive]}>
+            Visos datos
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.dateFilterBtn, dateFilter === todayStr && styles.dateFilterBtnActive]}
+          onPress={() => setDateFilter(todayStr)}
+        >
+          <Text style={[styles.dateFilterText, dateFilter === todayStr && styles.dateFilterTextActive]}>
+            Šiandien
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.dateFilterBtn, dateFilter === tomorrowStr && styles.dateFilterBtnActive]}
+          onPress={() => setDateFilter(tomorrowStr)}
+        >
+          <Text style={[styles.dateFilterText, dateFilter === tomorrowStr && styles.dateFilterTextActive]}>
+            Rytoj
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.dateFilterBtn, dateFilter === weekStr && styles.dateFilterBtnActive]}
+          onPress={() => setDateFilter(dateFilter === weekStr ? null : weekStr)}
+        >
+          <Text style={[styles.dateFilterText, dateFilter === weekStr && styles.dateFilterTextActive]}>
+            Šią savaitę
+          </Text>
+        </Pressable>
+      </View>
+
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator color={Colors.light.tint} size="large" />
@@ -347,6 +409,36 @@ const styles = StyleSheet.create({
     color: Colors.light.textSecondary,
   },
   filterBtnTextActive: {
+    color: Colors.light.backgroundWhite,
+    fontFamily: "Inter_600SemiBold",
+  },
+  dateFilterRow: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  dateFilterBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: Colors.light.card,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    gap: 4,
+  },
+  dateFilterBtnActive: {
+    backgroundColor: Colors.light.accent,
+    borderColor: Colors.light.accent,
+  },
+  dateFilterText: {
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+    color: Colors.light.textSecondary,
+  },
+  dateFilterTextActive: {
     color: Colors.light.backgroundWhite,
     fontFamily: "Inter_600SemiBold",
   },
