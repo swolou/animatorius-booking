@@ -17,6 +17,7 @@ import {
   FlatList,
   Dimensions,
   Animated,
+  Alert,
 } from "react-native";
 import { LongPressGestureHandler, State } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -332,7 +333,7 @@ export default function HomeScreen() {
                 const booked = bookedDateMap[dateStr];
                 const isBlocked = booked?.blocked === true;
                 const fullyBooked = !isBlocked && booked && booked.totalSlots > 0 && booked.bookedSlots >= booked.totalSlots;
-                const isDisabled = isPast || !!fullyBooked || isBlocked;
+                const isDisabled = isPast || !!fullyBooked;
 
                 return (
                   <Pressable
@@ -344,7 +345,17 @@ export default function HomeScreen() {
                       isPast && styles.calendarCellPast,
                       (fullyBooked || isBlocked) && !isPast && styles.calendarCellFull,
                     ]}
-                    onPress={() => !isDisabled && handleDateSelect(day)}
+                    onPress={() => {
+                      if (isBlocked && !isPast) {
+                        if (Platform.OS === "web") {
+                          window.alert("Atsiprašome, šią dieną nedirbame 🎭");
+                        } else {
+                          Alert.alert("Atsiprašome 🎭", "Šią dieną nedirbame");
+                        }
+                        return;
+                      }
+                      if (!isDisabled) handleDateSelect(day);
+                    }}
                     disabled={isDisabled}
                   >
                     <Text
