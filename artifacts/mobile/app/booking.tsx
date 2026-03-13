@@ -41,6 +41,7 @@ export default function BookingScreen() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [address, setAddress] = useState("");
 
   const queryClient = useQueryClient();
 
@@ -55,6 +56,7 @@ export default function BookingScreen() {
           clientName: name.trim(),
           clientPhone: phone.trim(),
           clientEmail: email.trim() || undefined,
+          clientAddress: address.trim(),
         }),
       });
     },
@@ -71,6 +73,7 @@ export default function BookingScreen() {
           date: params.date,
           time: params.time,
           clientName: name.trim(),
+          clientAddress: address.trim(),
         },
       });
     },
@@ -84,7 +87,7 @@ export default function BookingScreen() {
     return `${MONTHS_LT[parseInt(m) - 1]} ${parseInt(d)}, ${y}`;
   };
 
-  const isValid = name.trim().length >= 2 && phone.trim().length >= 6;
+  const isValid = name.trim().length >= 2 && phone.trim().length >= 6 && address.trim().length >= 5;
 
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>
@@ -163,6 +166,21 @@ export default function BookingScreen() {
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
+            />
+          </View>
+        </View>
+
+        <View style={styles.inputGroup}>
+          <Text style={styles.inputLabel}>Adresas *</Text>
+          <View style={styles.inputContainer}>
+            <Feather name="map-pin" size={18} color={Colors.light.textSecondary} />
+            <TextInput
+              style={styles.input}
+              placeholder="Renginio adresas"
+              placeholderTextColor={Colors.light.disabled}
+              value={address}
+              onChangeText={setAddress}
+              autoCapitalize="sentences"
             />
           </View>
         </View>

@@ -14,4 +14,5 @@ export interface CreateBookingBody {
   clientName: string;
   clientPhone: string;
   clientEmail?: string;
+  clientAddress: string;
 }

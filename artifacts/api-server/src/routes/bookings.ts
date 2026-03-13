@@ -9,6 +9,7 @@ interface BookingInput {
   clientName: string;
   clientPhone: string;
   clientEmail?: string;
+  clientAddress: string;
 }
 
 function parseBookingBody(body: Record<string, unknown>): BookingInput | null {
@@ -17,7 +18,8 @@ function parseBookingBody(body: Record<string, unknown>): BookingInput | null {
     typeof body.time !== "string" ||
     typeof body.characterId !== "number" ||
     typeof body.clientName !== "string" ||
-    typeof body.clientPhone !== "string"
+    typeof body.clientPhone !== "string" ||
+    typeof body.clientAddress !== "string"
   ) {
     return null;
   }
@@ -28,6 +30,7 @@ function parseBookingBody(body: Record<string, unknown>): BookingInput | null {
     clientName: body.clientName,
     clientPhone: body.clientPhone,
     clientEmail: typeof body.clientEmail === "string" ? body.clientEmail : undefined,
+    clientAddress: body.clientAddress,
   };
 }
 
@@ -91,10 +94,10 @@ router.post("/bookings", async (req, res) => {
   try {
     const bookingInput = parseBookingBody(req.body);
     if (!bookingInput) {
-      res.status(400).json({ message: "Privalomi laukai: date, time, characterId, clientName, clientPhone" });
+      res.status(400).json({ message: "Privalomi laukai: date, time, characterId, clientName, clientPhone, clientAddress" });
       return;
     }
-    const { date, time, characterId, clientName, clientPhone, clientEmail } = bookingInput;
+    const { date, time, characterId, clientName, clientPhone, clientEmail, clientAddress } = bookingInput;
 
     const availableTimes = await getAvailableTimesForDate(date);
     if (!availableTimes.includes(time)) {
@@ -131,6 +134,7 @@ router.post("/bookings", async (req, res) => {
         clientName,
         clientPhone,
         clientEmail: clientEmail || null,
+        clientAddress,
       })
       .returning();
 
@@ -143,6 +147,7 @@ router.post("/bookings", async (req, res) => {
       clientName: booking.clientName,
       clientPhone: booking.clientPhone,
       clientEmail: booking.clientEmail,
+      clientAddress: booking.clientAddress,
       createdAt: booking.createdAt.toISOString(),
     });
   } catch (error) {
@@ -168,6 +173,7 @@ router.get("/bookings", async (req, res) => {
         clientName: bookingsTable.clientName,
         clientPhone: bookingsTable.clientPhone,
         clientEmail: bookingsTable.clientEmail,
+        clientAddress: bookingsTable.clientAddress,
         createdAt: bookingsTable.createdAt,
       })
       .from(bookingsTable)

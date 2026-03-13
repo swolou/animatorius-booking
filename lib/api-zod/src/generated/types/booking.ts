@@ -15,5 +15,6 @@ export interface Booking {
   clientName: string;
   clientPhone: string;
   clientEmail?: string | null;
+  clientAddress: string;
   createdAt: Date;
 }

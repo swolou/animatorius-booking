@@ -358,12 +358,15 @@ components:
           type: string
         clientEmail:
           type: string
+        clientAddress:
+          type: string
       required:
         - date
         - time
         - characterId
         - clientName
         - clientPhone
+        - clientAddress
 
     Booking:
       type: object
@@ -386,6 +389,8 @@ components:
         clientEmail:
           type: string
           nullable: true
+        clientAddress:
+          type: string
         createdAt:
           type: string
           format: date-time
@@ -397,6 +402,7 @@ components:
         - characterName
         - clientName
         - clientPhone
+        - clientAddress
         - createdAt
 
     BookedDate:

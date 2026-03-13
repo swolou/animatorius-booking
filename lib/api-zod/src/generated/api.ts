@@ -115,6 +115,7 @@ export const CreateBookingBody = zod.object({
   clientName: zod.string(),
   clientPhone: zod.string(),
   clientEmail: zod.string().optional(),
+  clientAddress: zod.string(),
 });
 
 /**
@@ -134,6 +135,7 @@ export const ListBookingsResponseItem = zod.object({
   clientName: zod.string(),
   clientPhone: zod.string(),
   clientEmail: zod.string().nullish(),
+  clientAddress: zod.string(),
   createdAt: zod.date(),
 });
 export const ListBookingsResponse = zod.array(ListBookingsResponseItem);

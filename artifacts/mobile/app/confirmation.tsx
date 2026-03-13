@@ -28,6 +28,7 @@ export default function ConfirmationScreen() {
     date: string;
     time: string;
     clientName: string;
+    clientAddress: string;
   }>();
 
   const formatDisplayDate = (dateStr: string) => {
@@ -73,6 +74,14 @@ export default function ConfirmationScreen() {
             <View>
               <Text style={styles.detailLabel}>Laikas</Text>
               <Text style={styles.detailValue}>{params.time}</Text>
+            </View>
+          </View>
+          <View style={styles.detailDivider} />
+          <View style={styles.detailRow}>
+            <Feather name="map-pin" size={18} color={Colors.light.tint} />
+            <View>
+              <Text style={styles.detailLabel}>Adresas</Text>
+              <Text style={styles.detailValue}>{params.clientAddress}</Text>
             </View>
           </View>
         </View>

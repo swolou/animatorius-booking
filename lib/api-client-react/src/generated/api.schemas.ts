@@ -44,6 +44,7 @@ export interface CreateBookingBody {
   clientName: string;
   clientPhone: string;
   clientEmail?: string;
+  clientAddress: string;
 }
 
 export interface Booking {
@@ -55,6 +56,7 @@ export interface Booking {
   clientName: string;
   clientPhone: string;
   clientEmail?: string | null;
+  clientAddress: string;
   createdAt: string;
 }
 
