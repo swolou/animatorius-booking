@@ -58,7 +58,7 @@ artifacts-monorepo/
 - client_phone (text, not null)
 - client_email (text, nullable)
 - client_address (text, not null)
-- status (text, not null, default 'pending') — values: pending, confirmed, rejected
+- status (text, not null, default 'pending') — values: pending, confirmed, rejected (CHECK constraint enforced)
 - created_at (timestamp, default now)
 - UNIQUE(date, time) — prevents double booking
 
@@ -108,7 +108,7 @@ Hardcoded: 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00, 18:00
 - **Booking** — contact form (name, phone, address, email), booking summary
 - **Confirmation** — success screen with booking details including address
 - **Character Detail** — character info and photo gallery (modal)
-- **Admin** — booking management: list all bookings, filter by status, confirm/reject with color-coded badges
+- **Admin** — booking management: list all bookings, filter by status and date (today/tomorrow/week), confirm/reject with color-coded badges
 
 ## Scripts
 

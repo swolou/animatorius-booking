@@ -1,4 +1,5 @@
-import { pgTable, serial, text, timestamp, integer, date, unique } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, integer, date, unique, check } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { charactersTable } from "./characters";
@@ -16,6 +17,7 @@ export const bookingsTable = pgTable("bookings", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => [
   unique("unique_date_time").on(table.date, table.time),
+  check("bookings_status_check", sql`${table.status} IN ('pending', 'confirmed', 'rejected')`),
 ]);
 
 export const insertBookingSchema = createInsertSchema(bookingsTable).omit({ id: true, createdAt: true });
