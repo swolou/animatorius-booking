@@ -10,9 +10,7 @@ export default function Confirmation() {
   const { characterName, date, time, reset } = useBookingStore();
 
   useEffect(() => {
-    // Scroll to top
     window.scrollTo(0, 0);
-    // Cleanup store on unmount so next time they go home it's fresh
     return () => reset();
   }, [reset]);
 
@@ -25,7 +23,6 @@ export default function Confirmation() {
         className="w-32 h-32 bg-gradient-to-tr from-primary to-secondary rounded-full flex items-center justify-center shadow-2xl shadow-primary/40 mb-8 relative"
       >
         <PartyPopper className="w-16 h-16 text-white" />
-        {/* Floating emojis */}
         <motion.span animate={{ y: [0, -20, 0] }} transition={{ repeat: Infinity, duration: 2 }} className="absolute -top-4 -right-4 text-3xl">🎈</motion.span>
         <motion.span animate={{ y: [0, 20, 0] }} transition={{ repeat: Infinity, duration: 2.5 }} className="absolute bottom-0 -left-4 text-3xl">✨</motion.span>
       </motion.div>

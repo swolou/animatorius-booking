@@ -1,21 +1,23 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { useLocation } from "wouter";
+import { cn, Card, Button, FadeIn } from "@/components/ui";
 
 export default function NotFound() {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md mx-4">
-        <CardContent className="pt-6">
-          <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
-          </div>
+  const [, setLocation] = useLocation();
 
-          <p className="mt-4 text-sm text-gray-600">
-            Did you forget to add the page to the router?
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center px-4">
+      <FadeIn>
+        <Card className="w-full max-w-md p-8 text-center">
+          <div className="text-6xl mb-4">🎭</div>
+          <h1 className="text-2xl font-bold font-display mb-2">Puslapis nerastas</h1>
+          <p className="text-muted-foreground mb-6">
+            Atsiprašome, toks puslapis neegzistuoja.
           </p>
-        </CardContent>
-      </Card>
+          <Button onClick={() => setLocation("/")} className="px-8">
+            Grįžti į pradžią
+          </Button>
+        </Card>
+      </FadeIn>
     </div>
   );
 }

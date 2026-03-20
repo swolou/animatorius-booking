@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isPast, isSameMonth, addMonths, subMonths } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isPast, addMonths, subMonths, isToday, addDays, endOfWeek, startOfWeek } from "date-fns";
 import { lt } from "date-fns/locale";
 import { LogOut, CheckCircle2, XCircle, Trash2, Calendar as CalendarIcon, List, ChevronLeft, ChevronRight } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,13 +16,15 @@ import {
   getListBookingsQueryKey,
   getListBlockedDatesQueryKey,
   getGetBookedDatesQueryKey,
-  getGetAvailableSlotsQueryKey
+  getGetAvailableSlotsQueryKey,
+  Booking
 } from "@workspace/api-client-react";
 import { cn, Button, Card, FadeIn } from "@/components/ui";
 
 type TabType = "bookings" | "calendar";
+type DateFilter = "all" | "today" | "tomorrow" | "this_week";
 
-const STATUS_MAP = {
+const STATUS_MAP: Record<string, { label: string; color: string }> = {
   pending: { label: "Laukianti", color: "bg-yellow-100 text-yellow-800 border-yellow-300" },
   confirmed: { label: "Patvirtinta", color: "bg-green-100 text-green-800 border-green-300" },
   rejected: { label: "Atmesta", color: "bg-red-100 text-red-800 border-red-300" },
@@ -30,17 +32,42 @@ const STATUS_MAP = {
 
 const DAYS_LT = ["Pr", "An", "Tr", "Kt", "Pn", "Št", "Sk"];
 
+function matchesDateFilter(booking: Booking, filter: DateFilter): boolean {
+  if (filter === "all") return true;
+  const today = new Date();
+  const bookingDate = new Date(booking.date + "T00:00:00");
+  
+  if (filter === "today") {
+    return isToday(bookingDate);
+  }
+  if (filter === "tomorrow") {
+    const tomorrow = addDays(today, 1);
+    return format(bookingDate, "yyyy-MM-dd") === format(tomorrow, "yyyy-MM-dd");
+  }
+  if (filter === "this_week") {
+    const weekStart = startOfWeek(today, { weekStartsOn: 1 });
+    const weekEnd = endOfWeek(today, { weekStartsOn: 1 });
+    return bookingDate >= weekStart && bookingDate <= weekEnd;
+  }
+  return true;
+}
+
 export default function Admin() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TabType>("bookings");
   const [statusFilter, setStatusFilter] = useState<ListBookingsStatus | "all">("all");
+  const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   
-  // Bookings Tab
   const { data: bookings, isLoading: bookingsLoading } = useListBookings({
     status: statusFilter === "all" ? undefined : statusFilter
   });
   
+  const filteredBookings = useMemo(() => {
+    if (!bookings) return [];
+    return bookings.filter(b => matchesDateFilter(b, dateFilter));
+  }, [bookings, dateFilter]);
+
   const confirmMutation = useConfirmBooking({
     mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getListBookingsQueryKey() }) }
   });
@@ -51,13 +78,12 @@ export default function Admin() {
     mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getListBookingsQueryKey() }) }
   });
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = (id: number) => {
     if (window.confirm("Ar tikrai norite ištrinti šią registraciją?")) {
-      await deleteMutation.mutateAsync({ id });
+      deleteMutation.mutate({ id });
     }
   };
 
-  // Calendar Tab
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
   const { data: blockedDates } = useListBlockedDates({
     year: currentMonth.getFullYear(),
@@ -86,15 +112,14 @@ export default function Admin() {
 
   const blockedDateSet = new Set(blockedDates?.map(bd => bd.date) || []);
 
-  const handleDateToggle = async (dateStr: string) => {
+  const handleDateToggle = (dateStr: string) => {
     if (blockedDateSet.has(dateStr)) {
-      await deleteBlockedDateMutation.mutateAsync({ date: dateStr });
+      deleteBlockedDateMutation.mutate({ date: dateStr });
     } else {
-      await createBlockedDateMutation.mutateAsync({ data: { date: dateStr } });
+      createBlockedDateMutation.mutate({ data: { date: dateStr } });
     }
   };
 
-  // Calendar Grid Prep
   const start = startOfMonth(currentMonth);
   const end = endOfMonth(currentMonth);
   const days = eachDayOfInterval({ start, end });
@@ -104,7 +129,6 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-muted/30 pb-20">
-      {/* Admin Header */}
       <header className="bg-foreground text-background py-6 px-6 sticky top-0 z-50 shadow-md">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div>
@@ -118,7 +142,6 @@ export default function Admin() {
       </header>
 
       <div className="max-w-4xl mx-auto px-4 mt-8">
-        {/* Tabs */}
         <div className="flex bg-white rounded-xl shadow-sm p-1 mb-8">
           <button 
             onClick={() => setActiveTab("bookings")}
@@ -140,10 +163,9 @@ export default function Admin() {
           </button>
         </div>
 
-        {/* Tab Content: Bookings */}
         {activeTab === "bookings" && (
           <FadeIn>
-            <div className="flex gap-2 overflow-x-auto hide-scrollbar mb-6 pb-2">
+            <div className="flex gap-2 overflow-x-auto hide-scrollbar mb-4 pb-2">
               <Button 
                 size="sm" 
                 variant={statusFilter === "all" ? "primary" : "outline"} 
@@ -166,25 +188,48 @@ export default function Admin() {
               >Atmestos</Button>
             </div>
 
+            <div className="flex gap-2 overflow-x-auto hide-scrollbar mb-6 pb-2">
+              <Button 
+                size="sm" 
+                variant={dateFilter === "all" ? "secondary" : "outline"} 
+                onClick={() => setDateFilter("all")}
+              >Visos datos</Button>
+              <Button 
+                size="sm" 
+                variant={dateFilter === "today" ? "secondary" : "outline"} 
+                onClick={() => setDateFilter("today")}
+              >Šiandien</Button>
+              <Button 
+                size="sm" 
+                variant={dateFilter === "tomorrow" ? "secondary" : "outline"} 
+                onClick={() => setDateFilter("tomorrow")}
+              >Rytoj</Button>
+              <Button 
+                size="sm" 
+                variant={dateFilter === "this_week" ? "secondary" : "outline"} 
+                onClick={() => setDateFilter("this_week")}
+              >Šią savaitę</Button>
+            </div>
+
             {bookingsLoading ? (
               <div className="space-y-4">
                 {[1,2,3].map(i => <div key={i} className="h-40 bg-white rounded-2xl animate-pulse" />)}
               </div>
-            ) : bookings?.length === 0 ? (
+            ) : filteredBookings.length === 0 ? (
               <Card className="p-12 text-center text-muted-foreground">
                 <List className="w-12 h-12 mx-auto mb-4 opacity-20" />
                 <p className="text-lg font-bold">Registracijų nerasta</p>
               </Card>
             ) : (
               <div className="space-y-4">
-                {bookings?.map(booking => (
+                {filteredBookings.map(booking => (
                   <Card key={booking.id} className="p-5">
                     <div className="flex flex-col md:flex-row justify-between gap-4">
                       <div>
                         <div className="flex items-center gap-3 mb-2">
                           <h3 className="font-bold text-lg">{booking.characterName}</h3>
-                          <span className={cn("px-3 py-1 text-xs font-bold rounded-full border", STATUS_MAP[booking.status].color)}>
-                            {STATUS_MAP[booking.status].label}
+                          <span className={cn("px-3 py-1 text-xs font-bold rounded-full border", STATUS_MAP[booking.status]?.color)}>
+                            {STATUS_MAP[booking.status]?.label}
                           </span>
                         </div>
                         <p className="text-muted-foreground flex items-center gap-2 mb-1">
@@ -229,7 +274,6 @@ export default function Admin() {
           </FadeIn>
         )}
 
-        {/* Tab Content: Calendar Blocks */}
         {activeTab === "calendar" && (
           <FadeIn>
             <Card className="p-6">

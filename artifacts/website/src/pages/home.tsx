@@ -16,7 +16,7 @@ import { lt } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Check, Image as ImageIcon } from "lucide-react";
 import { cn, Card, FadeIn, Button } from "@/components/ui";
 import { useBookingStore } from "@/store/use-booking-store";
-import { useListCharacters, useGetBookedDates, useGetAvailableSlots } from "@workspace/api-client-react";
+import { useListCharacters, useGetBookedDates, useGetAvailableSlots, getGetAvailableSlotsQueryOptions, BookedDate } from "@workspace/api-client-react";
 
 const DAYS_LT = ["Pr", "An", "Tr", "Kt", "Pn", "Št", "Sk"];
 
@@ -32,13 +32,14 @@ export default function Home() {
     month: currentMonth.getMonth() + 1
   });
 
+  const slotsParams = { date: selectedDate || "", characterId: characterId || undefined };
   const { data: timeSlots, isLoading: slotsLoading } = useGetAvailableSlots(
-    { date: selectedDate || "", characterId: characterId || undefined },
-    { query: { enabled: !!selectedDate && !!characterId } }
+    slotsParams,
+    { query: { ...getGetAvailableSlotsQueryOptions(slotsParams), enabled: !!selectedDate && !!characterId } }
   );
 
   const bookedDateMap = useMemo(() => {
-    const map: Record<string, any> = {};
+    const map: Record<string, BookedDate> = {};
     if (bookedDates) {
       bookedDates.forEach(bd => {
         map[bd.date] = bd;
@@ -52,7 +53,6 @@ export default function Home() {
     const end = endOfMonth(currentMonth);
     const days = eachDayOfInterval({ start, end });
     
-    // Adjust so Monday is 0
     let startDayOfWeek = start.getDay() - 1;
     if (startDayOfWeek === -1) startDayOfWeek = 6;
 
@@ -85,7 +85,6 @@ export default function Home() {
 
   return (
     <div className="pb-32">
-      {/* CHARACTERS SECTION */}
       <section className="mt-8 px-4 md:px-6 max-w-5xl mx-auto">
         <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
           <span className="text-3xl">🎭</span> Personažai
@@ -135,7 +134,6 @@ export default function Home() {
         )}
       </section>
 
-      {/* CALENDAR SECTION */}
       <section className="mt-8 px-4 md:px-6 max-w-xl mx-auto">
         <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
           <span className="text-3xl">📅</span> Kalendorius
@@ -189,7 +187,7 @@ export default function Home() {
                   <button
                     key={dateStr}
                     onClick={() => handleDateClick(day)}
-                    disabled={isDisabled && !isBlocked} // Blocked is clickable for the alert
+                    disabled={isDisabled && !isBlocked}
                     className={cn(
                       "aspect-square rounded-2xl flex flex-col items-center justify-center relative transition-all duration-200 text-base font-semibold",
                       isSelected 
@@ -198,7 +196,7 @@ export default function Home() {
                           ? "bg-primary/10 text-primary border-2 border-primary/20"
                           : "bg-transparent text-foreground hover:bg-muted",
                       (isDisabled || isBlocked) && !isSelected && "opacity-30",
-                      isBlocked && "cursor-pointer" // Make sure it shows pointer even if it looks disabled
+                      isBlocked && "cursor-pointer"
                     )}
                   >
                     <span>{format(day, "d")}</span>
@@ -213,7 +211,6 @@ export default function Home() {
         </FadeIn>
       </section>
 
-      {/* TIME SLOTS SECTION */}
       {selectedDate && characterId && (
         <section className="mt-10 px-4 md:px-6 max-w-xl mx-auto">
           <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
@@ -258,7 +255,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* BOTTOM BAR */}
       <div className={cn(
         "fixed bottom-0 left-0 right-0 p-4 bg-white/90 backdrop-blur-lg border-t border-border shadow-[0_-10px_30px_rgba(0,0,0,0.05)] transition-transform duration-500 z-40",
         characterId && selectedDate && selectedTime ? "translate-y-0" : "translate-y-full"

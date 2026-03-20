@@ -26,7 +26,6 @@ export default function BookingForm() {
     resolver: zodResolver(bookingSchema),
   });
 
-  // Redirect if missing data
   useEffect(() => {
     if (!characterId || !date || !time) {
       setLocation("/");
@@ -46,8 +45,9 @@ export default function BookingForm() {
         }
       });
       setLocation("/confirmation");
-    } catch (error: any) {
-      alert(error.message || "Įvyko klaida registruojant. Bandykite dar kartą.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Įvyko klaida registruojant. Bandykite dar kartą.";
+      alert(message);
     }
   };
 
