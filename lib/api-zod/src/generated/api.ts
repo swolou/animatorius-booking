@@ -190,6 +190,54 @@ export const RejectBookingResponse = zod.object({
 });
 
 /**
+ * Permanently deletes a booking by ID
+ * @summary Delete a booking
+ */
+export const DeleteBookingParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteBookingResponse = zod.object({
+  success: zod.boolean().optional(),
+});
+
+/**
+ * Returns blocked dates, optionally filtered by month (admin)
+ * @summary List blocked dates
+ */
+export const ListBlockedDatesQueryParams = zod.object({
+  year: zod.coerce.number().optional(),
+  month: zod.coerce.number().optional(),
+});
+
+export const ListBlockedDatesResponseItem = zod.object({
+  date: zod.date(),
+  reason: zod.string().nullish(),
+});
+export const ListBlockedDatesResponse = zod.array(ListBlockedDatesResponseItem);
+
+/**
+ * Blocks a date so no bookings can be made (admin)
+ * @summary Block a date
+ */
+export const CreateBlockedDateBody = zod.object({
+  date: zod.date(),
+  reason: zod.string().nullish(),
+});
+
+/**
+ * Removes the block on a date (admin)
+ * @summary Unblock a date
+ */
+export const DeleteBlockedDateParams = zod.object({
+  date: zod.date(),
+});
+
+export const DeleteBlockedDateResponse = zod.object({
+  success: zod.boolean().optional(),
+});
+
+/**
  * Returns a list of dates that have at least one booking in a given month
  * @summary Get dates that have bookings
  */
@@ -202,6 +250,7 @@ export const GetBookedDatesResponseItem = zod.object({
   date: zod.date(),
   totalSlots: zod.number(),
   bookedSlots: zod.number(),
+  blocked: zod.boolean(),
 });
 export const GetBookedDatesResponse = zod.array(GetBookedDatesResponseItem);
 

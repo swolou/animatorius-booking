@@ -6,16 +6,21 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./blockedDate";
 export * from "./bookedDate";
 export * from "./booking";
 export * from "./bookingStatus";
 export * from "./character";
+export * from "./createBlockedDateBody";
 export * from "./createBookingBody";
 export * from "./createCharacterBody";
+export * from "./deleteBlockedDate200";
+export * from "./deleteBooking200";
 export * from "./errorResponse";
 export * from "./getAvailableSlotsParams";
 export * from "./getBookedDatesParams";
 export * from "./healthStatus";
+export * from "./listBlockedDatesParams";
 export * from "./listBookingsParams";
 export * from "./listBookingsStatus";
 export * from "./requestUploadUrlBody";

@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Nunito', sans-serif;
+  --font-display: 'Fredoka', sans-serif;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-border: hsl(var(--border));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-success: hsl(var(--success));
+  
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 3rem;
+}
+
+:root {
+  /* Cream background for warm, friendly feel */
+  --background: 40 100% 97%;
+  --foreground: 20 20% 25%;
+  
+  /* Playful Coral */
+  --primary: 356 100% 71%;
+  --primary-foreground: 0 0% 100%;
+  
+  /* Bright Purple */
+  --secondary: 258 90% 66%;
+  --secondary-foreground: 0 0% 100%;
+  
+  /* Turquoise / Teal */
+  --accent: 177 70% 41%;
+  --accent-foreground: 0 0% 100%;
+  
+  /* Soft elements */
+  --muted: 35 30% 90%;
+  --muted-foreground: 25 15% 45%;
+  
+  --border: 35 30% 85%;
+  --card: 0 0% 100%;
+  --card-foreground: 20 20% 25%;
+  
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  
+  --success: 142 71% 45%;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased font-sans bg-fixed;
+    background-image: url('/images/party-pattern.png');
+    background-size: cover;
+    background-position: center;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    @apply tracking-wide text-foreground;
+  }
+}
+
+/* Custom scrollbar for horizontal lists */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Glassmorphism utilities */
+.glass-panel {
+  @apply bg-white/80 backdrop-blur-md border border-white/50 shadow-xl shadow-primary/5;
+}
+
+/* Bouncy hover states */
+.btn-bounce {
+  @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg active:translate-y-0 active:scale-95;
+}

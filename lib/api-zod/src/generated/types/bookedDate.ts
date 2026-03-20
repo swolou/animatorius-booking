@@ -10,4 +10,5 @@ export interface BookedDate {
   date: Date;
   totalSlots: number;
   bookedSlots: number;
+  blocked: boolean;
 }

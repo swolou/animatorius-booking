@@ -1,0 +1,18 @@
+packages:
+  "framer-motion": "For playful, bouncy page transitions and micro-interactions"
+  "zustand": "For simple global state management across the booking flow"
+  "date-fns": "For complex calendar logic and date formatting"
+  "react-hook-form": "For form state management"
+  "@hookform/resolvers": "For zod validation integration"
+  "clsx": "For conditional class name merging"
+  "tailwind-merge": "For resolving tailwind class conflicts securely"
+
+images:
+  - path: "artifacts/website/public/images/party-pattern.png"
+    description: "Subtle, very light, seamless background pattern featuring abstract confetti, stars, and squiggles in cream, light yellow, and soft pink. Extremely low opacity."
+    aspect_ratio: "16:9"
+
+notes:
+  - "The API is hosted at the same origin under /api prefix."
+  - "Using @workspace/api-client-react for generated React Query hooks."
+  - "Admin access is triggered by an 800ms long press on the main header."

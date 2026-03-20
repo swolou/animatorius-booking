@@ -3,7 +3,7 @@
 ## Overview
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
-Animator client booking system — mobile app (Expo) + Express API + PostgreSQL.
+Animator client booking system — React+Vite website + Express API + PostgreSQL.
 
 ## Stack
 
@@ -16,7 +16,7 @@ Animator client booking system — mobile app (Expo) + Express API + PostgreSQL.
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
-- **Mobile**: Expo (React Native) with Expo Router
+- **Frontend**: React + Vite + Tailwind CSS + shadcn/ui
 - **Object Storage**: Google Cloud Storage (Replit-managed)
 - **Email**: nodemailer (SMTP, configured via env vars)
 
@@ -26,7 +26,7 @@ Animator client booking system — mobile app (Expo) + Express API + PostgreSQL.
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
 │   ├── api-server/         # Express API server
-│   └── mobile/             # Expo React Native mobile app
+│   └── website/            # React + Vite web application
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -56,7 +56,7 @@ artifacts-monorepo/
 - character_id (integer, FK → characters.id)
 - client_name (text, not null)
 - client_phone (text, not null)
-- client_email (text, nullable)
+- client_email (text, not null)
 - client_address (text, not null)
 - status (text, not null, default 'pending') — values: pending, confirmed, rejected (CHECK constraint enforced)
 - created_at (timestamp, default now)
@@ -68,6 +68,11 @@ artifacts-monorepo/
 - time (text, not null) — e.g. "10:00"
 - is_available (boolean, default true)
 
+### blocked_dates
+- id (serial, PK)
+- date (date, unique, not null)
+- reason (text, nullable)
+
 ## API Endpoints
 
 - `GET /api/characters` — list all characters
@@ -75,12 +80,16 @@ artifacts-monorepo/
 - `POST /api/characters` — create character (admin)
 - `PUT /api/characters/:id` — update character (admin)
 - `DELETE /api/characters/:id` — delete character (admin, blocked if has bookings)
-- `GET /api/available-slots?date=YYYY-MM-DD[&characterId=N]` — get time slots for a date (uses availability_rules table)
-- `POST /api/bookings` — create a booking (validates conflicts)
+- `GET /api/available-slots?date=YYYY-MM-DD[&characterId=N]` — get time slots for a date
+- `POST /api/bookings` — create a booking (validates conflicts, rejects blocked dates)
 - `GET /api/bookings?date=YYYY-MM-DD&status=pending|confirmed|rejected` — list bookings with optional filters
 - `PATCH /api/bookings/:id/confirm` — confirm a booking (sends email if SMTP configured)
 - `PATCH /api/bookings/:id/reject` — reject a booking (sends email if SMTP configured)
-- `GET /api/booked-dates?year=N&month=N` — booked dates in a month
+- `DELETE /api/bookings/:id` — delete a booking
+- `GET /api/booked-dates?year=N&month=N` — booked dates in a month (includes blocked flag)
+- `GET /api/blocked-dates?year=N&month=N` — list blocked dates
+- `POST /api/blocked-dates` — block a date
+- `DELETE /api/blocked-dates/:date` — unblock a date
 - `POST /api/storage/uploads/request-url` — presigned upload URL
 - `GET /api/storage/objects/*` — serve uploaded objects
 - `GET /api/storage/public-objects/*` — serve public assets
@@ -97,18 +106,20 @@ Configure these environment variables to enable:
 
 If not configured, email sending is gracefully skipped.
 
-## Available Time Slots
+## Website Pages
 
-Hardcoded: 09:00, 10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00, 18:00
+- **Home** — character picker, calendar (Lithuanian), time slots, booking button
+  - Long press on "Registracija" title (800ms) → navigates to admin page
+  - Blocked dates: grayed out, clickable with alert "Šią dieną nedirbame"
+- **Booking Form (/booking)** — contact form (name, phone, email, address), booking summary
+- **Confirmation (/confirmation)** — success screen with booking details
+- **Admin (/admin)** — hidden admin panel with two tabs:
+  - Registracijos: booking management with status/date filters, confirm/reject/delete
+  - Laisvos dienos: calendar for blocking/unblocking dates
 
-## Mobile App Screens
+## UI Language
 
-- **Home (index)** — character picker, calendar, time slots, booking button
-  - Long press on "Registracija" title (800ms) → navigates to admin screen
-- **Booking** — contact form (name, phone, address, email), booking summary
-- **Confirmation** — success screen with booking details including address
-- **Character Detail** — character info and photo gallery (modal)
-- **Admin** — booking management: list all bookings, filter by status and date (today/tomorrow/week), confirm/reject with color-coded badges
+All user-facing text is in Lithuanian. No code comments.
 
 ## Scripts
 

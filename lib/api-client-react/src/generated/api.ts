@@ -17,15 +17,20 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  BlockedDate,
   BookedDate,
   Booking,
   Character,
+  CreateBlockedDateBody,
   CreateBookingBody,
   CreateCharacterBody,
+  DeleteBlockedDate200,
+  DeleteBooking200,
   ErrorResponse,
   GetAvailableSlotsParams,
   GetBookedDatesParams,
   HealthStatus,
+  ListBlockedDatesParams,
   ListBookingsParams,
   RequestUploadUrlBody,
   RequestUploadUrlResponse,
@@ -989,6 +994,361 @@ export const useRejectBooking = <
   TContext
 > => {
   return useMutation(getRejectBookingMutationOptions(options));
+};
+
+/**
+ * Permanently deletes a booking by ID
+ * @summary Delete a booking
+ */
+export const getDeleteBookingUrl = (id: number) => {
+  return `/api/bookings/${id}`;
+};
+
+export const deleteBooking = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DeleteBooking200> => {
+  return customFetch<DeleteBooking200>(getDeleteBookingUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBookingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBooking>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBooking>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteBooking"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBooking>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteBooking(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBookingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBooking>>
+>;
+
+export type DeleteBookingMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a booking
+ */
+export const useDeleteBooking = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBooking>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBooking>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteBookingMutationOptions(options));
+};
+
+/**
+ * Returns blocked dates, optionally filtered by month (admin)
+ * @summary List blocked dates
+ */
+export const getListBlockedDatesUrl = (params?: ListBlockedDatesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/blocked-dates?${stringifiedParams}`
+    : `/api/blocked-dates`;
+};
+
+export const listBlockedDates = async (
+  params?: ListBlockedDatesParams,
+  options?: RequestInit,
+): Promise<BlockedDate[]> => {
+  return customFetch<BlockedDate[]>(getListBlockedDatesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBlockedDatesQueryKey = (
+  params?: ListBlockedDatesParams,
+) => {
+  return [`/api/blocked-dates`, ...(params ? [params] : [])] as const;
+};
+
+export const getListBlockedDatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBlockedDates>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListBlockedDatesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBlockedDates>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListBlockedDatesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listBlockedDates>>
+  > = ({ signal }) => listBlockedDates(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBlockedDates>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBlockedDatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBlockedDates>>
+>;
+export type ListBlockedDatesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List blocked dates
+ */
+
+export function useListBlockedDates<
+  TData = Awaited<ReturnType<typeof listBlockedDates>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListBlockedDatesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listBlockedDates>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBlockedDatesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Blocks a date so no bookings can be made (admin)
+ * @summary Block a date
+ */
+export const getCreateBlockedDateUrl = () => {
+  return `/api/blocked-dates`;
+};
+
+export const createBlockedDate = async (
+  createBlockedDateBody: CreateBlockedDateBody,
+  options?: RequestInit,
+): Promise<BlockedDate> => {
+  return customFetch<BlockedDate>(getCreateBlockedDateUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createBlockedDateBody),
+  });
+};
+
+export const getCreateBlockedDateMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBlockedDate>>,
+    TError,
+    { data: BodyType<CreateBlockedDateBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBlockedDate>>,
+  TError,
+  { data: BodyType<CreateBlockedDateBody> },
+  TContext
+> => {
+  const mutationKey = ["createBlockedDate"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBlockedDate>>,
+    { data: BodyType<CreateBlockedDateBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createBlockedDate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBlockedDateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBlockedDate>>
+>;
+export type CreateBlockedDateMutationBody = BodyType<CreateBlockedDateBody>;
+export type CreateBlockedDateMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Block a date
+ */
+export const useCreateBlockedDate = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBlockedDate>>,
+    TError,
+    { data: BodyType<CreateBlockedDateBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createBlockedDate>>,
+  TError,
+  { data: BodyType<CreateBlockedDateBody> },
+  TContext
+> => {
+  return useMutation(getCreateBlockedDateMutationOptions(options));
+};
+
+/**
+ * Removes the block on a date (admin)
+ * @summary Unblock a date
+ */
+export const getDeleteBlockedDateUrl = (date: string) => {
+  return `/api/blocked-dates/${date}`;
+};
+
+export const deleteBlockedDate = async (
+  date: string,
+  options?: RequestInit,
+): Promise<DeleteBlockedDate200> => {
+  return customFetch<DeleteBlockedDate200>(getDeleteBlockedDateUrl(date), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBlockedDateMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBlockedDate>>,
+    TError,
+    { date: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBlockedDate>>,
+  TError,
+  { date: string },
+  TContext
+> => {
+  const mutationKey = ["deleteBlockedDate"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBlockedDate>>,
+    { date: string }
+  > = (props) => {
+    const { date } = props ?? {};
+
+    return deleteBlockedDate(date, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBlockedDateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBlockedDate>>
+>;
+
+export type DeleteBlockedDateMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Unblock a date
+ */
+export const useDeleteBlockedDate = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBlockedDate>>,
+    TError,
+    { date: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBlockedDate>>,
+  TError,
+  { date: string },
+  TContext
+> => {
+  return useMutation(getDeleteBlockedDateMutationOptions(options));
 };
 
 /**

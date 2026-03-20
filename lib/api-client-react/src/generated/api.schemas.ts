@@ -73,6 +73,12 @@ export interface BookedDate {
   date: string;
   totalSlots: number;
   bookedSlots: number;
+  blocked: boolean;
+}
+
+export interface BlockedDate {
+  date: string;
+  reason?: string | null;
 }
 
 export interface ErrorResponse {
@@ -120,6 +126,24 @@ export const ListBookingsStatus = {
   confirmed: "confirmed",
   rejected: "rejected",
 } as const;
+
+export type DeleteBooking200 = {
+  success?: boolean;
+};
+
+export type ListBlockedDatesParams = {
+  year?: number;
+  month?: number;
+};
+
+export type CreateBlockedDateBody = {
+  date: string;
+  reason?: string | null;
+};
+
+export type DeleteBlockedDate200 = {
+  success?: boolean;
+};
 
 export type GetBookedDatesParams = {
   year: number;
